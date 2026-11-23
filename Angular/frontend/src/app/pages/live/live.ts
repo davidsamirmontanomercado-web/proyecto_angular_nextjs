@@ -267,6 +267,11 @@ export class LiveComponent implements OnInit, OnDestroy {
     this.anfitrionAviso.set(null);
     this.mensajes.set([]);
     this.chatError.set(null);
+    // Si una carga anterior quedó en vuelo (p. ej. se cambió de transmisión
+    // mientras llegaba la respuesta), la bandera debe soltarse aquí. Si no,
+    // `cargarMensajes` la vería activa, saldría por la guarda y el chat se
+    // quedaría atascado en "Cargando chat…" de forma permanente.
+    this.chatCargando.set(false);
     this.likes.set(false);
     this.likesTotal.set(0);
     this.likesAutores.set([]);
@@ -323,11 +328,9 @@ export class LiveComponent implements OnInit, OnDestroy {
         if (t.estado === 'en_vivo') this.sincronizarLiveKit();
 
         if (this.haySesion()) {
-          this.cargarMensajes(id);
-          this.cargarEstadoLike(id);
-          // El seguimiento resuelve también la propiedad de la transmisión: de
-          // ahí sale si corresponde registrar presencia (el anfitrión no cuenta).
-          this.cargarEstadoSeguimiento(id);
+          // Las consultas "por usuario" se lanzan tras renovar el token si
+          // hiciera falta, para no generar 401 en la primera tanda.
+          void this.cargarDatosDeSesion(id);
         } else if (this.auth.isLoggedIn()) {
           // Hay usuario y token locales, pero la sesión ya no es utilizable: se
           // descartan las credenciales inservibles (si no, el guard de /login
@@ -346,6 +349,34 @@ export class LiveComponent implements OnInit, OnDestroy {
         this.error.set('No se pudo cargar la transmisión. Inténtalo más tarde.');
       }
     });
+  }
+
+  /**
+   * Consultas "por usuario" de la página (chat, me gusta y seguimiento).
+   *
+   * Antes de lanzarlas se renueva el access_token si está caducado
+   * (`ensureFreshToken`). Así la primera tanda no viaja con un token vencido y
+   * el backend no responde 401, en lugar de depender del reintento del
+   * interceptor (que aún así sigue cubriendo cualquier 401 puntual).
+   */
+  private async cargarDatosDeSesion(id: string): Promise<void> {
+    const vigente = await this.auth.ensureFreshToken();
+    // La ruta pudo cambiar mientras se renovaba el token: los datos de la
+    // transmisión anterior ya no interesan.
+    if (this.transmisionId !== id) return;
+
+    if (!vigente) {
+      // Sin token válido ni refresh_token utilizable: se avisa una vez y no se
+      // encadenan peticiones que el backend rechazaría.
+      this.marcarSesionCaducada();
+      return;
+    }
+
+    this.cargarMensajes(id);
+    this.cargarEstadoLike(id);
+    // El seguimiento resuelve también la propiedad de la transmisión: de ahí
+    // sale si corresponde registrar presencia (el anfitrión no cuenta).
+    this.cargarEstadoSeguimiento(id);
   }
 
   private cargarAnfitrion(id: string): void {
@@ -1037,6 +1068,16 @@ export class LiveComponent implements OnInit, OnDestroy {
     let limpiar: () => void = () => undefined;
 
     try {
+      // El backend exige un Bearer válido para emitir el token de sala: se
+      // renueva antes si está caducado, para no provocar un 401 innecesario.
+      if (!(await this.auth.ensureFreshToken())) {
+        if (this.transmisionId === id) {
+          this.livekitError.set(this.mensajeLiveKit({ status: 401 }));
+          this.livekitEstado.set('error');
+        }
+        return;
+      }
+
       const datos: TokenLiveKit = await firstValueFrom(
         this.transmisiones.obtenerTokenLiveKit(id)
       );

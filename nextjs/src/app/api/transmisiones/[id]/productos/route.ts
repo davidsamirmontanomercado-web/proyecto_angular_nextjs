@@ -151,12 +151,38 @@ export async function PUT(
     }
 
     // 2) Sólo se pueden promocionar productos del PROPIO catálogo del anfitrión.
+    //    La tabla base `productos` NO tiene `vendedor_id` (esa columna sólo
+    //    existe en la vista `productos_tienda`); la propiedad se resuelve por el
+    //    perfil empresarial del usuario y `empresa_id`, igual que en
+    //    /api/productos. Filtrar por `vendedor_id` sobre la tabla base provocaba
+    //    el error 42703 (undefined_column) y, con él, el 500 al guardar.
     if (ids.length > 0) {
+      const { data: empresa, error: errorEmpresa } = await auth.db
+        .schema('public')
+        .from('perfiles_empresariales')
+        .select('id')
+        .eq('usuario_id', auth.usuario.id)
+        .maybeSingle();
+
+      if (errorEmpresa) {
+        console.error('Error resolviendo el perfil empresarial del anfitrión:', errorEmpresa);
+        const mapped = mapErrorBD(errorEmpresa);
+        return CORS.json(request, { error: mapped!.mensaje }, mapped!.status);
+      }
+
+      if (!empresa) {
+        return CORS.json(
+          request,
+          { error: 'Tu cuenta no tiene un perfil empresarial.' },
+          409
+        );
+      }
+
       const { data: propios, error: errorProductos } = await auth.db
         .schema('public')
         .from('productos')
         .select('id')
-        .eq('vendedor_id', auth.usuario.id)
+        .eq('empresa_id', empresa.id)
         .in('id', ids);
 
       if (errorProductos) {

@@ -129,6 +129,16 @@ revoke all on public.transmision_productos from anon;
 -- La vista se ejecuta con privilegios de su PROPIETARIO
 -- (`security_invoker = false`), así que el control de exposición es el WHERE:
 -- sólo transmisiones `en_vivo` o propias del usuario que consulta.
+--
+-- IMPORTANTE (esquema real de `public.productos`, verificado en
+-- 20261109120000_productos_vendedor_publicacion.sql): la tabla NO tiene columnas
+-- `imagen`, `categoria` ni `tag`. El detalle que consume la API se DERIVA igual
+-- que en la vista `productos_tienda`:
+--   * `imagen`    -> primer elemento de `imagenes` (jsonb array).
+--   * `categoria` -> `categorias.nombre` (JOIN por `categoria_id`).
+--   * `tag`       -> primer elemento de `etiquetas` (array de texto).
+-- Referenciar columnas inexistentes rompía la vista y provocaba 500 en
+-- GET /api/transmisiones/[id]/productos.
 create or replace view public.transmision_productos_publico
 with (security_invoker = false) as
 select
@@ -138,12 +148,19 @@ select
   p.nombre,
   p.descripcion,
   p.precio,
-  p.imagen,
-  p.categoria,
-  p.tag
+  case
+    when jsonb_typeof(p.imagenes) = 'array' then p.imagenes ->> 0
+    else null
+  end as imagen,
+  c.nombre as categoria,
+  case
+    when p.etiquetas is null then null
+    else to_jsonb(p.etiquetas) ->> 0
+  end as tag
 from public.transmision_productos tp
 join public.productos p on p.id = tp.producto_id
 join public.transmisiones t on t.id = tp.transmision_id
+left join public.categorias c on c.id = p.categoria_id
 where t.estado = 'en_vivo' or t.anfitrion_id = auth.uid();
 
 -- El REVOKE previo evita que quede un GRANT de tabla de una ejecución anterior.

@@ -224,6 +224,12 @@ export function mapErrorBD(error: { code?: string; message?: string } | null): E
       return { status: 400, mensaje: 'Formato de identificador no válido.' };
     case '42501':
       return { status: 403, mensaje: 'No tienes permisos para esta operación.' };
+    // 42703 = undefined_column: el servidor referencia una columna que no existe
+    // (tabla/vista desalineada). Es un desajuste de esquema del backend, no del
+    // cliente, así que se mantiene 500 pero con un mensaje diagnóstico en lugar
+    // del genérico, para no ocultar la causa real detrás de un error opaco.
+    case '42703':
+      return { status: 500, mensaje: 'La consulta referencia una columna inexistente en la base de datos.' };
     default:
       return { status: 500, mensaje: 'Error interno del servidor.' };
   }
