@@ -12,7 +12,14 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription, firstValueFrom } from 'rxjs';
-import { Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
+import {
+  Room,
+  RoomEvent,
+  Track,
+  type Participant,
+  type RemoteTrack,
+  type TrackPublication
+} from 'livekit-client';
 import { NavbarComponent } from '../../shared/navbar/navbar';
 import { FooterComponent } from '../../shared/footer/footer';
 import { AuthService } from '../../services/auth.service';
@@ -196,11 +203,29 @@ export class LiveComponent implements OnInit, OnDestroy {
   private readonly pistaPantallaLocal = signal<Track | null>(null);
   /** Pista de pantalla compartida del anfitrión recibida por el espectador. */
   private readonly pistaPantallaRemota = signal<RemoteTrack | null>(null);
+  /**
+   * ¿La cámara del anfitrión está silenciada (publicación viva pero en mute)?
+   * LiveKit mantiene la publicación al desactivar la cámara (`setCameraEnabled
+   * (false)` sólo mutea), así que sin este dato el espectador vería un
+   * fotograma congelado en lugar del avatar cuando el anfitrión apaga la cámara.
+   */
+  readonly camaraRemotaApagada = signal(false);
 
   /** El anfitrión está compartiendo su pantalla en este momento. */
   readonly pantallaCompartida = computed(() => this.pistaPantallaLocal() !== null);
   /** El espectador está recibiendo la pantalla compartida del anfitrión. */
   readonly pantallaRemotaActiva = computed(() => this.pistaPantallaRemota() !== null);
+  /**
+   * ¿Debe mostrarse el avatar en lugar del video de la cámara del anfitrión?
+   * En la vista del anfitrión, cuando apaga su propia cámara; en la del
+   * espectador, cuando la cámara remota está en mute o no llega ninguna pista
+   * de video (pero sí pantalla compartida, que es cuando el recuadro flotante
+   * existe y necesita un contenido de reserva).
+   */
+  readonly mostrarAvatarLocal = computed(() => !this.camaraActiva());
+  readonly mostrarAvatarRemoto = computed(
+    () => this.camaraRemotaApagada() || !this.videoRemotoActivo()
+  );
 
   constructor() {
     // Los <video> viven dentro de @if, así que se recrean al cambiar de estado:
@@ -1150,6 +1175,17 @@ export class LiveComponent implements OnInit, OnDestroy {
     };
     const alAudio = (): void => this.audioBloqueado.set(!room.canPlaybackAudio);
     const alTrackLocal = (): void => this.actualizarEstadoLocal(room);
+    // Mute/desmute de una pista: llega tanto para el participante local como
+    // para los remotos. Si es la cámara del anfitrión se refleja para que el
+    // espectador vea su avatar en lugar de un fotograma congelado. NO se
+    // reenganchan pistas: sólo se actualiza el estado (sin parpadeos).
+    const alMute = (publicacion: TrackPublication, participante: Participant): void => {
+      this.actualizarEstadoLocal(room);
+      if (participante.identity === room.localParticipant.identity) return;
+      if (publicacion.source === Track.Source.Camera) {
+        this.camaraRemotaApagada.set(publicacion.isMuted);
+      }
+    };
 
     room.on(RoomEvent.TrackSubscribed, alCambiarPistas);
     room.on(RoomEvent.TrackUnsubscribed, alCambiarPistas);
@@ -1161,8 +1197,8 @@ export class LiveComponent implements OnInit, OnDestroy {
     room.on(RoomEvent.Reconnecting, alReconectar);
     room.on(RoomEvent.Reconnected, alReconectado);
     room.on(RoomEvent.AudioPlaybackStatusChanged, alAudio);
-    room.on(RoomEvent.TrackMuted, alTrackLocal);
-    room.on(RoomEvent.TrackUnmuted, alTrackLocal);
+    room.on(RoomEvent.TrackMuted, alMute);
+    room.on(RoomEvent.TrackUnmuted, alMute);
     room.on(RoomEvent.LocalTrackUnpublished, alTrackLocal);
 
     return () => {
@@ -1176,8 +1212,8 @@ export class LiveComponent implements OnInit, OnDestroy {
       room.off(RoomEvent.Reconnecting, alReconectar);
       room.off(RoomEvent.Reconnected, alReconectado);
       room.off(RoomEvent.AudioPlaybackStatusChanged, alAudio);
-      room.off(RoomEvent.TrackMuted, alTrackLocal);
-      room.off(RoomEvent.TrackUnmuted, alTrackLocal);
+      room.off(RoomEvent.TrackMuted, alMute);
+      room.off(RoomEvent.TrackUnmuted, alMute);
       room.off(RoomEvent.LocalTrackUnpublished, alTrackLocal);
     };
   }
@@ -1194,12 +1230,15 @@ export class LiveComponent implements OnInit, OnDestroy {
 
     const normales: RemoteTrack[] = [];
     const pantallas: RemoteTrack[] = [];
+    let camaraApagada = false;
     room.remoteParticipants.forEach((participante) => {
       participante.trackPublications.forEach((publicacion) => {
         const pista = publicacion.track;
         if (!pista) return; // no suscrita todavía (sin medio recibido)
         if (publicacion.source === Track.Source.ScreenShare) pantallas.push(pista);
         else normales.push(pista);
+        // La cámara puede seguir publicada pero en mute (el anfitrión la apagó).
+        if (publicacion.source === Track.Source.Camera) camaraApagada = publicacion.isMuted;
       });
     });
 
@@ -1213,6 +1252,7 @@ export class LiveComponent implements OnInit, OnDestroy {
 
     this.pistasRemotas.set(normales);
     this.pistaPantallaRemota.set(pantallas[0] ?? null);
+    this.camaraRemotaApagada.set(camaraApagada);
   }
 
   /** Suelta las pistas remotas (desconexión o cambio de transmisión). */
@@ -1221,6 +1261,7 @@ export class LiveComponent implements OnInit, OnDestroy {
     this.pistaPantallaRemota()?.detach();
     this.pistasRemotas.set([]);
     this.pistaPantallaRemota.set(null);
+    this.camaraRemotaApagada.set(false);
   }
 
   /**

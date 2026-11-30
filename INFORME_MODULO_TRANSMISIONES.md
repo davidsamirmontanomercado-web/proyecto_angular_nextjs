@@ -1,7 +1,9 @@
 # Informe — Módulo de Transmisiones en Vivo (Live Commerce)
 
-Fecha de actualización: 2026-11-23
-Ámbito: módulo de transmisiones en vivo (vendedor / comprador / administrador) sobre el proyecto existente (Angular + Next.js + Supabase + LiveKit + Vercel). **No se reconstruyó nada**: se auditó y se corrigió sobre la estructura existente, sin eliminar protecciones (RLS/auth), sin inventar tablas/columnas y sin ocultar errores con `catch` que devuelvan éxito falso.
+Fecha de actualización: 2026-11-30
+Ámbito: módulo de transmisiones en vivo (vendedor / comprador / administrador) sobre el proyecto existente (Angular + Next.js + Supabase + LiveKit + Vercel). **No se reconstruyó nada**: se auditó y se corrigió sobre la estructura existente, sin eliminar protecciones (RLS/auth), sin inventar tablas/columnas, sin reemplazar LiveKit y sin ocultar errores con `catch` que devuelvan éxito falso.
+
+> **Cambios de esta ronda:** (1) se mantienen y confirman las correcciones previas de `PUT` de productos (`empresa_id`) y `mapErrorBD`/`42703`; (2) se completa la **nueva funcionalidad de compartir pantalla con cámara flotante (PiP) simultánea** en la vista del anfitrión y del espectador; (3) se refuerza el **manejo de reconexión de LiveKit** con estados visibles, sin reconexiones infinitas ni conexiones duplicadas.
 
 > **Aviso de estado:** en este documento, "corregido" significa **cambio aplicado en código**, no "verificado en producción". Los puntos marcados como *pendiente de verificación* **no** deben darse por resueltos hasta probarlos con LiveKit y Supabase reales (ver §7).
 
@@ -16,9 +18,10 @@ Fecha de actualización: 2026-11-23
 | B | `401` en `/token`, `/seguimiento`, `/api/mensajes-chat`, `/api/reacciones` | P1 | **Corregido en código** (renovación proactiva de token) | ❌ No |
 | E | Chat atascado en "Cargando chat…" | P5 | **Corregido en código** (reset de estado) | ❌ No |
 | A | `404` en detalle + dos UUID distintos | P2 | **Sin bug de código encontrado** — a verificar en runtime | ❌ No |
-| D | LiveKit/WebRTC (`could not establish pc connection`, cambios de región) | P4 | **No modificado** (red/ICE) — a diagnosticar | ❌ No |
+| D | LiveKit/WebRTC (`ping timeout`, `signal disconnected`, `reconnect disconnected`, cambios de región) | P4 | **Manejo de reconexión reforzado en código** (estados visibles, sin reconexión infinita ni conexiones duplicadas). La capa de red/ICE **no** se modificó | ❌ No — falta diagnosticar la red real |
+| F | **Nueva función:** compartir pantalla manteniendo la cámara (recuadro flotante PiP) | P1 | **Implementado en código** (anfitrión + espectador) | ❌ No — requiere dos usuarios reales |
 
-Única verificación automática ejecutada esta ronda: **`tsc` del frontend → Exit 0** (§3).
+Verificaciones automáticas ejecutadas esta ronda (§3): **`tsc` frontend → Exit 0**, **`ngc` frontend (valida plantillas) → Exit 0**, **`tsc` backend → sin errores nuevos** (sólo el preexistente `resend`). `ng build` bloqueado por la versión de Node (§6).
 
 ---
 
@@ -66,13 +69,23 @@ En [live.html](file:///c:/Users/darli/clone/proyecto_angular_nextjs/Angular/fron
 
 **Pendiente:** confirmar en runtime cuál es el id correcto de cada caso (ver §7, PRUEBA 7). No se aplicó ningún cambio especulativo.
 
-### 1.5 — LiveKit/WebRTC (P4) — no modificado
+### 1.5 — LiveKit/WebRTC: reconexión y desconexiones (P4)
 
-Errores reportados: `Initial connection failed with ConnectionError: could not establish pc connection`, `could not createOffer with closed peer connection`, `WebSocket connection is closed`, `room connection has timed out (signal)` y selección de regiones (`oqueretaro1a`, `oashburn1b`, `ochicago1a`).
+Errores reportados: `ping timeout triggered`, `websocket connection closed: ping timeout`, `signal disconnected`, `WebSocket connection is closed before the connection is established`, `room connection has timed out (signal)`, `reconnect disconnected`; además `could not establish pc connection` y selección de regiones (`oqueretaro1a`, `oashburn1b`, `ochicago1a`).
 
-Evaluación: token y grants son correctos (`canPublish` según rol, `canSubscribe: true`); el cambio de regiones es la selección automática de borde de LiveKit Cloud (implica que `LIVEKIT_URL` apunta al endpoint de proyecto, no a una región fija). `could not establish pc connection` corresponde a ICE/red (UDP bloqueado por firewall corporativo, VPN, etc.), no a un bug de código. **No se cambió ninguna región** (indicación expresa del encargo).
+**Evaluación (confirmado):**
+- El token y los `grants` son correctos: `canPublish: rol === 'anfitrion'`, `canSubscribe: true`, `canPublishData: false` (ver [server.ts](file:///c:/Users/darli/clone/proyecto_angular_nextjs/nextjs/src/lib/livekit/server.ts)). El TTL del token es 15 min; el cliente entra con un token recién emitido por el backend, así que un `ping timeout` **no** proviene de un token caducado.
+- `ping timeout` / `websocket connection closed` / `signal disconnected` son del **canal de señalización** (WebSocket) y corresponden a red: cortes momentáneos, suspensión de la pestaña, VPN/firewall o cambios de interfaz. `could not establish pc connection` es **ICE/WebRTC** (UDP bloqueado, NAT estricto).
+- Los cambios de región (`oqu…`, `oas…`, `och…`) son la **selección automática de borde de LiveKit Cloud**: implican que `LIVEKIT_URL` apunta al endpoint de proyecto, no a una región fija. **No se cambió ninguna región** (indicación expresa del encargo).
 
-**Pendiente:** diagnóstico en la red real de las dos máquinas (ver §7, PRUEBA 8).
+**Cambios aplicados en el cliente (controlados, sin automatismos peligrosos):**
+- Un **único** `Room` y un **único** juego de listeners por conexión: `sincronizarLiveKit()` sale si ya hay `room` o si `conectandoLiveKit` está activo → **no se generan conexiones simultáneas** para el mismo participante.
+- Se escuchan `Disconnected`, `Reconnecting`, `Reconnected` y se reflejan en `livekitEstado()` (`inactivo` / `conectando` / `conectado` / `reconectando` / `error`) con avisos visibles para el usuario (chip "🔄 Reconectando…", botón "Reintentar conexión").
+- La reconexión usa la **política por defecto de `livekit-client`** (reintentos finitos con retroceso; al agotarse emite `Disconnected`). **No** se configuró una reconexión infinita ni un bucle manual.
+- Al reconectar (`Reconnected`) se **relee el estado real** de la sala (`reconciliarPistasRemotas`) en vez de reenganchar a ciegas; la cámara y el micrófono del anfitrión **no se detienen** al reconectar.
+- `alDesconectar` ignora la desconexión provocada por la propia app o posterior al cierre (`this.room !== room || finalizada()`), para no mostrar "se perdió la conexión" al finalizar la transmisión.
+
+**Pendiente:** diagnóstico en la red real de las dos máquinas (ver §7, PRUEBA 8). No se puede confirmar desde el código que la causa sea red; los logs de consola son compatibles con ICE/UDP bloqueado o cortes de red del equipo.
 
 ### 1.6 — `PUT /api/transmisiones/[id]/productos` → 500 y tabla `transmision_productos` vacía (P3) — **problema adicional**, separado del 500 del GET
 
@@ -95,11 +108,49 @@ La escritura de productos promocionados (el anfitrión pulsa *Guardar productos*
 1. En el PUT: resolver el perfil empresarial del usuario (`perfiles_empresariales.usuario_id → id`) y validar los productos con `.eq('empresa_id', empresa.id)`, replicando el patrón ya usado en [`/api/productos/route.ts`](file:///c:/Users/darli/clone/proyecto_angular_nextjs/nextjs/src/app/api/productos/route.ts) (`getEmpresaVendedora`). Si la cuenta no tiene perfil empresarial → `409`.
 2. `mapErrorBD` ahora mapea `42703` explícitamente (`500` con mensaje diagnóstico) en lugar de caer en el genérico, para detectar futuras desincronizaciones de esquema.
 
+Diagnóstico en el `GET`: sigue registrándose `console.error('Error consultando productos de la transmisión:', error)` (código/mensaje de PostgREST). **No** se registran tokens ni claves: el objeto de error de PostgREST no contiene credenciales. Con este log se puede leer el código exacto del 500 en Vercel.
+
+### 1.7 — Nueva funcionalidad: compartir pantalla **manteniendo** la cámara (recuadro flotante PiP) (P1)
+
+**Estado previo (por inspección):** el componente **ya publicaba** una pista de pantalla con LiveKit (`setScreenShareEnabled`) sin tocar la cámara, es decir, la publicación simultánea cámara + pantalla ya existía en la lógica. Lo que **faltaba** era la **presentación**: al compartir, la cámara se **ocultaba** (`[class.oculto]="!camaraActiva() || pantallaCompartida()"`), incumpliendo el requisito "la cámara del vendedor debe aparecer superpuesta en una esquina".
+
+**Lo implementado (capa de presentación, sin tocar la publicación):**
+
+*Anfitrión (vista propia):*
+- Contenedor `.camara-box.host-cam` que, por defecto, ocupa todo el escenario.
+- Al compartir pantalla (`pantallaCompartida()`), ese mismo contenedor pasa a modo **PiP** (`.pip`): recuadro pequeño abajo-derecha, bordes redondeados y sombra, **superpuesto** sobre `#videoPantallaLocal` (la captura de pantalla, `z-index:2`).
+- El `<video>` de la cámara **no se desmonta ni se detiene**: sigue publicado y visible en el recuadro. Si la cámara está apagada, el recuadro muestra un **avatar**.
+- Dentro del recuadro: **nombre del vendedor** y etiqueta **"🖥️ Compartiendo pantalla"**.
+
+*Espectador (vista del comprador):*
+- `#videoPantallaRemota` es el **contenido principal** (`object-fit:contain`, `z-index:2`).
+- La cámara del anfitrión (`#videoRemoto`) se envuelve en `.camara-box.remote-cam`, que pasa a **PiP** cuando `pantallaRemotaActiva()`, con el mismo estilo (recuadro, sombra, nombre, indicador).
+- Si el anfitrión apaga la cámara mientras comparte, el recuadro muestra el **avatar** (`camaraRemotaApagada()`); si termina la pantalla, el contenedor **vuelve solo** a la vista normal de cámara (el `computed` `pantallaRemotaActiva()` deja de ser `true`).
+- Si se pierde una pista, **no desaparece** todo el reproductor: los `computed` (`videoRemotoActivo`, `pantallaRemotaActiva`, `camaraRemotaApagada`) se recalculan desde las pistas realmente suscritas (`reconciliarPistasRemotas`), y el resto del escenario (chat, productos, reacciones) permanece.
+
+*Ciclo de vida y limpieza:*
+- **Fin desde Synapse:** `togglePantalla()` → `setScreenShareEnabled(false)`.
+- **Fin desde el botón nativo del navegador:** LiveKit retira la publicación y dispara `TrackUnpublished`/`LocalTrackUnpublished` → `actualizarEstadoLocal()` relee `getTrackPublication(Track.Source.ScreenShare)` y deja `pistaPantallaLocal` en `null`.
+- **La cámara NO se detiene** al terminar la pantalla: en `actualizarEstadoLocal` sólo se actualiza `pistaPantallaLocal`; `pistaVideoLocal`/`camaraActiva` se mantienen.
+- **Desconexión / salida / `ngOnDestroy`:** `desconectarLiveKit()` resetea ambas pistas, retira listeners y desconecta la sala; `limpiarPistasRemotas()` hace `detach()` de las pistas remotas para no dejar `<video>` huérfanos.
+- **Permisos:** el token del anfitrión concede `canPublish`; el del espectador **no** (`canPublish:false`). No se toca la sala ni se crea una segunda sala; mismo participante y misma sala.
+
+**Flujo de la publicación simultánea (paso a paso):**
+
+1. El anfitrión entra a la sala (`connect`) y publica su cámara: `localParticipant.setCameraEnabled(true)` → pista `Source.Camera` (`pistaVideoLocal`), visible a pantalla completa.
+2. Micrófono: `setMicrophoneEnabled(true)` → pista de audio, independiente.
+3. El anfitrión pulsa **Compartir pantalla**: `navigator.mediaDevices.getDisplayMedia` (vía `setScreenShareEnabled(true)`) → LiveKit publica una **segunda** pista con `Source.ScreenShare` (`pistaPantallaLocal`). **No se llama a `setCameraEnabled(false)`**: la cámara sigue publicada.
+4. En el cliente del anfitrión, `pantallaCompartida()` pasa a `true` → `.camara-box.host-cam` recibe `.pip` y la captura ocupa el escenario. La cámara queda en el recuadro.
+5. En el espectador, `TrackSubscribed` de la pista de pantalla → `reconciliarPistasRemotas()` la clasifica por `publicacion.source === Track.Source.ScreenShare` → `pistaPantallaRemota` (escenario). La cámara (cualquier otra pista de video) queda en `pistasRemotas` → `.remote-cam.pip` (recuadro).
+6. **Fin de pantalla** (Synapse o botón nativo): la publicación desaparece → `pantallaCompartida()`/`pantallaRemotaActiva()` vuelven a `false` → el contenedor de la cámara recupera el modo pantalla completa. **La cámara nunca se detuvo**, así que no hay que volver a pedir permiso ni hay corte de video.
+
+> Reglas respetadas: **no** se reemplaza la pista de cámara por la de pantalla, **no** se publican dos cámaras, **no** se crea una segunda sala, **no** se concede `canPublish` al comprador.
+
 ---
 
 ## 2. Correcciones realizadas y archivos modificados
 
-Archivos modificados **en esta ronda**:
+Archivos modificados (acumulado del módulo). Los 5 primeros quedaron en el commit `4edae8b fix: corrige guardado de productos en transmisiones`; los de la cámara flotante (PiP) están **sin commitear**:
 
 | Archivo | Cambio | Detalle |
 |---|---|---|
@@ -107,6 +158,9 @@ Archivos modificados **en esta ronda**:
 | [nextjs/supabase/migrations/20261116120000_transmision_productos.sql](file:///c:/Users/darli/clone/proyecto_angular_nextjs/nextjs/supabase/migrations/20261116120000_transmision_productos.sql#L142-L164) | Vista pública de productos promocionados | Bloque 4 reescrito: `imagen`/`categoria`/`tag` se **derivan** del esquema real (`imagenes ->> 0`, `categorias.nombre`, `to_jsonb(etiquetas) ->> 0`). Se documenta la causa en comentarios. **Migración todavía no aplicada en Supabase** (§5). |
 | [nextjs/src/app/api/transmisiones/[id]/productos/route.ts](file:///c:/Users/darli/clone/proyecto_angular_nextjs/nextjs/src/app/api/transmisiones/[id]/productos/route.ts#L153-L186) | `PUT`: validación de propiedad de productos | Se sustituye `.eq('vendedor_id', auth.usuario.id)` sobre la **tabla base** `productos` (columna inexistente → `42703` → 500) por la resolución del perfil empresarial (`perfiles_empresariales.usuario_id → id`) y `.eq('empresa_id', empresa.id)`. Si no hay perfil → `409`. **500 al guardar corregido en código**, sin verificar en producción. |
 | [nextjs/src/lib/api/http.ts](file:///c:/Users/darli/clone/proyecto_angular_nextjs/nextjs/src/lib/api/http.ts#L227-L232) | `mapErrorBD`: nuevo caso `42703` | `42703 (undefined_column)` se mapea explícitamente a `500` con mensaje diagnóstico (`"La consulta referencia una columna inexistente en la base de datos."`) en lugar de caer en `default`. No cambia el comportamiento de los códigos ya contemplados. |
+| [Angular/frontend/src/app/pages/live/live.html](file:///c:/Users/darli/clone/proyecto_angular_nextjs/Angular/frontend/src/app/pages/live/live.html#L41-L118) | **Cámara flotante (PiP) al compartir pantalla** | Se envuelve la cámara del anfitrión (`#videoLocal`) en `.camara-box.host-cam` y la cámara remota (`#videoRemoto`) en `.camara-box.remote-cam`; ambos contenedores reciben `[class.pip]` cuando hay pantalla compartida. Se añaden avatar de reserva (`mostrarAvatarLocal`/`mostrarAvatarRemoto`), nombre del vendedor (`nombreAnfitrion`) e indicador "Compartiendo pantalla". Se añade el chip global `.screen-chip`. |
+| [Angular/frontend/src/app/pages/live/live.css](file:///c:/Users/darli/clone/proyecto_angular_nextjs/Angular/frontend/src/app/pages/live/live.css#L355-L415) | Estilos del recuadro flotante y del indicador | Nuevas reglas `.camara-box`, `.camara-box.oculto`, `.camara-box.pip` (esquina inferior derecha, `border-radius:14px`, sombra, `z-index:7` por encima de la pantalla y del chat), `.pip-overlay/.pip-name/.pip-tag`, `.pip-avatar` y `.screen-chip`. Ajustes responsive en móvil (`<720px`): el recuadro pasa arriba-derecha para no tapar el chat ni los controles. |
+| [Angular/frontend/src/app/pages/live/live.ts](file:///c:/Users/darli/clone/proyecto_angular_nextjs/Angular/frontend/src/app/pages/live/live.ts#L225-L228) | Estado de la cámara superpuesta y de la pantalla | `mostrarAvatarLocal` / `mostrarAvatarRemoto` (avatar cuando no hay cámara), `camaraRemotaApagada` (mute remoto), y `actualizarEstadoLocal()` que relee la publicación de pantalla (`getTrackPublication(Track.Source.ScreenShare)`) para reflejar el fin de captura **sin** detener la cámara. |
 
 Archivos relevantes que se auditaron y **no** requirieron cambios (contratos consistentes):
 `nextjs/src/app/api/transmisiones/[id]/token/route.ts`, `nextjs/src/app/api/mensajes-chat/route.ts`, `nextjs/src/app/api/reacciones/route.ts`, `nextjs/src/app/api/transmisiones/[id]/seguimiento/route.ts`, `nextjs/src/lib/livekit/server.ts`, `Angular/.../services/transmisiones.service.ts`, `Angular/.../services/mensajes-chat.service.ts`, `Angular/.../services/auth.service.ts`, `Angular/.../interceptors/auth.interceptor.ts`.
@@ -122,6 +176,7 @@ Ejecutadas **esta ronda** (entorno local Windows, Node v22.21.0):
 | Prueba | Comando | Resultado |
 |---|---|---|
 | Tipos del frontend Angular | `npx tsc -p tsconfig.app.json --noEmit` (en `Angular/frontend`) | ✅ **Exit 0** — sin errores. Confirma que `live.ts` compila con los cambios. |
+| **Compilación de plantillas Angular** (incluye `live.html`) | `npx ngc -p tsconfig.app.json --rootDir src --outDir <tmp>` (en `Angular/frontend`) | ✅ **Exit 0** — el compilador de plantillas valida los enlaces nuevos (`[class.pip]`, `mostrarAvatarLocal()`, `nombreAnfitrion`, `screen-chip`, …). Se ejecuta `ngc` directamente porque evita el chequeo de versión de Node del CLI. |
 | Suite unitaria Angular | `npx vitest run` | ⚠️ **No ejecutable aquí**: los 21 archivos de test fallan con `describe is not defined`. Es un problema de configuración del runner al invocar `vitest` directamente (los globals sólo los inyecta el builder de Angular). **No es un fallo del código cambiado.** |
 | Build de producción Angular | `npm run build` (en `Angular/frontend`) | ⛔ **Bloqueado por el entorno**: el CLI exige Node `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` y el equipo tiene `v22.21.0`. **No es un fallo de código** (tsc pasa). Ver §6. |
 | Verificación de tipos del backend Next.js | `npx tsc --noEmit -p tsconfig.json` (en `nextjs`) | ✅ **Sin errores en los archivos cambiados** (`route.ts`, `http.ts`). El único error reportado es preexistente y ajeno: `src/lib/resend.ts(1,24): Cannot find module 'resend'` (dependencia no instalada). |
@@ -133,6 +188,7 @@ Ejecutadas **esta ronda** (entorno local Windows, Node v22.21.0):
 - **`20261116120000_transmision_productos.sql`**: sintaxis revisada; `categorias`/`productos`/`transmisiones` existen con las columnas y tipos usados; `left join` a `categorias` evita perder filas si `categoria_id` fuese nulo; estructura `create or replace view` + `grant/revoke` coherente. ✔ (Se valida también al aplicarla, §5.)
 - **`productos/route.ts` (PUT)**: el `tsc` del backend no reporta errores en este archivo; `perfiles_empresariales` es la misma fuente que usa `/api/productos/route.ts`; el filtro final sigue acotando a productos del propio `empresa_id`, de modo que un producto ajeno sigue siendo rechazado con `403`. ✔ (Comportamiento a confirmar en producción.)
 - **`http.ts`**: el nuevo `case '42703'` es aditivo; no altera los códigos ya mapeados ni la rama `default`. ✔
+- **`live.html` + `live.css` + `live.ts` (PiP)**: `ngc` compila la plantilla (**Exit 0**), lo que valida que todos los enlaces nuevos existen y tienen el tipo correcto. El `<video>` de la cámara **no se desmonta** al pasar a PiP (sólo cambian clases), por lo que no se reinicia la reproducción ni parpadea. `pantallaCompartida()`/`pantallaRemotaActiva()` derivan de la pista real, así que al terminar la pantalla el recuadro vuelve a pantalla completa solo. ⚠️ El comportamiento visual (superposición real, tamaño, sombra) sólo puede confirmarse con dos usuarios reales (§7).
 
 ---
 
@@ -144,10 +200,11 @@ Marcados explícitamente como **no resueltos** hasta la prueba real:
 2. **`401` (P1):** corregido en código, pero **no verificado** con una sesión real caducada.
 3. **Chat "Cargando…" (P5):** corregido en código, pero **no verificado** end-to-end (envío/recepción en tiempo real).
 4. **`404` / dos UUID (P2):** sin bug de código; **falta confirmar en runtime** cuál es el id correcto.
-5. **LiveKit/WebRTC (P4):** sin cambios; **falta diagnosticar** la red de las dos máquinas.
-6. **`CRON_SECRET`** definido en Vercel (activa el cron de limpieza de huérfanas).
-7. **`mapErrorBD`**: el mapeo de `42703` **ya se añadió** (ver §2). Queda pendiente el mapeo de otras desincronizaciones de esquema (`PGRST205`, caché de PostgREST), que hoy seguirían cayendo en `default` (500 genérico).
-8. **`ng build` / `ng test`** requieren Node ≥ 22.22.3 (§6). El `tsc` del backend Next.js está bloqueado sólo por la dependencia `resend` no instalada.
+5. **LiveKit/WebRTC (P4):** manejo de reconexión **reforzado en código** (estados visibles, sin reconexión infinita, sin conexiones duplicadas); **falta diagnosticar** la red de las dos máquinas (ICE/UDP) y confirmar que los `ping timeout` desaparecen en una red estable.
+6. **Compartir pantalla + cámara flotante (F, P1):** **implementado en código** (anfitrión y espectador), compilado con `ngc`; **no verificado** con dos usuarios reales (superposición, tamaño, sombra, fin desde el botón nativo, retorno automático a la cámara).
+7. **`CRON_SECRET`** definido en Vercel (activa el cron de limpieza de huérfanas).
+8. **`mapErrorBD`**: el mapeo de `42703` **ya se añadió** (ver §2). Queda pendiente el mapeo de otras desincronizaciones de esquema (`PGRST205`, caché de PostgREST), que hoy seguirían cayendo en `default` (500 genérico).
+9. **`ng build` / `ng test`** requieren Node ≥ 22.22.3 (§6). El `tsc` del backend Next.js está bloqueado sólo por la dependencia `resend` no instalada.
 
 ---
 
@@ -230,9 +287,31 @@ Tras actualizar, comprobar con `node -v` (debe ser ≥ 22.22.3).
 
 **PRUEBA 7 — Consistencia de id / cierre (P2):** copia la URL del live en curso, finalízalo desde el vendedor y recarga esa URL en el navegador del comprador → debe mostrarse "Esta transmisión no está en vivo" (404 de detalle por diseño de RLS) **sin** que aparezcan dos ids distintos en las llamadas. Si aparecen dos ids, anota la URL exacta y el id que devuelve `getAll` para localizar el origen.
 
-**PRUEBA 8 — LiveKit/reconexión (P4):** corta la red del comprador unos segundos → el cliente debe reconectarse; si aparece `could not establish pc connection`, revisa firewall/VPN (UDP 50000-60000) y prueba en otra red.
+**PRUEBA 8 — LiveKit/reconexión (P4):** con ambos conectados, corta la red del comprador unos segundos → la UI debe mostrar "🔄 Reconectando…" y, al volver la red, "conectado" sin recargar. Comprueba que **no** se crean dos conexiones (pestaña de red: un solo WebSocket hacia LiveKit por pestaña) y que la cámara del anfitrión no se reinicia. Si aparece `ping timeout` / `could not establish pc connection`, revisa firewall/VPN (UDP 50000-60000) y prueba en otra red.
 
 **PRUEBA 9 — Errores:** quita `LIVEKIT_API_SECRET` → `/token` responde `503` con `variablesFaltantes:["LIVEKIT_API_SECRET"]`; deniega permiso de cámara/micrófono → mensaje claro; cierra el navegador del vendedor sin finalizar → el cron (≤ 5 min) marca `finalizada`.
+
+**PRUEBA 10 — Compartir pantalla con cámara flotante (F, P1).**
+
+*Anfitrión:*
+1. Inicia sesión como vendedor → crea/abre un en vivo → **Iniciar transmisión** y concede cámara y micrófono.
+2. Confirma que su cámara se ve a pantalla completa.
+3. Pulsa **🖥️ Compartir pantalla** → elige pantalla/ventana/pestaña.
+4. Debe ver: la **pantalla** ocupando el escenario y su **cámara** en un recuadro abajo-derecha (con su nombre y "🖥️ Compartiendo pantalla"). La cámara **no** debe apagarse.
+5. Pulsa **⏹️ Dejar de compartir** → el recuadro vuelve a pantalla completa y la cámara sigue funcionando.
+6. Vuelve a compartir y detén la captura desde el **botón nativo del navegador** ("Detener" de la barra de compartir) → mismo efecto: la cámara continúa.
+
+*Espectador (otra cuenta / ventana de incógnito):*
+1. Entra a la misma transmisión → debe ver la **cámara** del vendedor.
+2. Cuando el vendedor comparte pantalla, el espectador debe ver la **pantalla como contenido principal** y la **cámara superpuesta** en una esquina, con el nombre del vendedor.
+3. Al terminar la pantalla, debe volver solo a la vista de cámara.
+4. Si el anfitrión apaga su cámara mientras comparte, debe verse un **avatar** en el recuadro (no un fotograma congelado) y la pantalla debe seguir.
+5. El **audio** debe seguir funcionando durante todo el proceso.
+
+*Limpieza:*
+- Al **salir** el anfitrión o el comprador, y al destruir el componente, no deben quedar `<video>` reproduciendo ni pistas activas; la consola no debe mostrar errores nuevos.
+
+**Qué NO se pudo probar aquí:** pasos que requieren dos sesiones/navegadores reales con LiveKit y Supabase de producción (todo el bloque anterior). Ver §4.
 
 ---
 
@@ -275,13 +354,16 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ## 9. Resumen
 
-- **Corregido en código (sin verificar en producción):**
-  - `500` de productos → **dos frentes**: (a) vista `transmision_productos_publico` alineada al esquema real (migración pendiente de aplicar); (b) **`PUT` de guardado** ya no filtra por `vendedor_id` sobre la tabla base, sino por `empresa_id` del perfil empresarial — esto es lo que impedía poblar `transmision_productos`.
+- **Corregido / implementado en código (sin verificar en producción):**
+  - **Compartir pantalla con cámara flotante (PiP) — NUEVA FUNCIÓN:** el anfitrión publica **cámara + pantalla + audio a la vez** (misma sala, mismo participante) y su cámara se muestra en un **recuadro flotante** sobre la pantalla compartida; el espectador ve la pantalla como contenido principal y la cámara superpuesta, con retorno automático a la cámara al terminar. La cámara **nunca se apaga** al compartir. Avatar de reserva si se apaga la cámara.
+  - `500` de productos → **dos frentes**: (a) vista `transmision_productos_publico` alineada al esquema real (migración pendiente de aplicar); (b) **`PUT` de guardado** ya no filtra por `vendedor_id` sobre la tabla base, sino por `empresa_id` del perfil empresarial — esto es lo que impedía poblar `transmision_productos`. Una transmisión **sin** productos responde `200` + `[]`.
   - `mapErrorBD` → nuevo mapeo explícito de `42703` (undefined_column).
   - `401` → renovación proactiva del token antes de las consultas "por usuario".
   - Chat "Cargando…" → reset de la bandera `chatCargando` al recargar la transmisión.
-- **Sin cambios / a verificar:** `404` y dos UUID (P2, sin bug de código encontrado) y LiveKit/WebRTC (P4, red/ICE).
-- **Validado realmente esta ronda:** `tsc` del frontend Angular (**Exit 0**) y `tsc` del backend Next.js (sin errores en los archivos cambiados; único error, preexistente: dependencia `resend` no instalada). La suite `vitest` no es ejecutable en este entorno por configuración del runner.
-- **Pendiente de tu lado:** aplicar la migración en Supabase, configurar LiveKit/`CRON_SECRET` e instalar `resend`, actualizar Node a ≥ 22.22.3 y ejecutar las pruebas funcionales de §7.
+  - **LiveKit/desconexiones** → manejo de reconexión con estados visibles, sin reconexión infinita y sin conexiones duplicadas (la capa de red/ICE no se modificó).
+- **Sin cambios / a verificar:** `404` y dos UUID (P2, sin bug de código encontrado).
+- **Validado realmente esta ronda:** `tsc` del frontend Angular (**Exit 0**); `ngc` de Angular que compila las plantillas incluida `live.html` (**Exit 0**); `tsc` del backend Next.js sin errores nuevos (único error, preexistente: dependencia `resend` no instalada). `ng build`/`ng test` bloqueados por la versión de Node; la suite `vitest` no es ejecutable en este entorno por configuración del runner.
+- **Pendiente de tu lado:** aplicar la migración en Supabase, configurar LiveKit/`CRON_SECRET` e instalar `resend`, actualizar Node a ≥ 22.22.3 y ejecutar las pruebas funcionales de §7 (en especial la **PRUEBA 10** con dos usuarios reales).
+- **No verificado:** todo lo que requiere dos sesiones/navegadores reales. No se afirma que la cámara y la pantalla funcionen a la vez con dos usuarios, porque **no se ha podido probar** en este entorno.
 
 No se ha hecho `commit` ni `push`.

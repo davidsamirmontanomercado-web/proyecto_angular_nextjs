@@ -45,15 +45,32 @@
           ? 'url(' + transmision()!.imagen_portada + ') center/cover no-repeat'
           : null"
       >
-        <!-- Video LOCAL del anfitrión (la pista que se está publicando). -->
-        <video
-          #videoLocal
-          class="stage-video host-video"
-          [class.oculto]="!camaraActiva() || pantallaCompartida()"
-          autoplay
-          playsinline
-          muted
-        ></video>
+        <!-- Cámara del ANFITRIÓN. Ocupa todo el escenario y, cuando comparte
+             pantalla, se convierte en un recuadro flotante (PiP) sobre ella
+             SIN dejar de publicarse: la cámara nunca se apaga al compartir. -->
+        <div
+          class="camara-box host-cam"
+          [class.oculto]="!camaraActiva() && !pantallaCompartida()"
+          [class.pip]="pantallaCompartida()"
+        >
+          <video
+            #videoLocal
+            class="stage-video host-video"
+            [class.oculto]="!camaraActiva()"
+            autoplay
+            playsinline
+            muted
+          ></video>
+          @if (mostrarAvatarLocal()) {
+            <div class="pip-avatar" aria-hidden="true">👤</div>
+          }
+          @if (pantallaCompartida()) {
+            <div class="pip-overlay">
+              <span class="pip-name">{{ nombreAnfitrion }}</span>
+              <span class="pip-tag">🖥️ Compartiendo pantalla</span>
+            </div>
+          }
+        </div>
 
         <!-- Pantalla compartida por el ANFITRIÓN (su propia captura). -->
         <video
@@ -65,14 +82,31 @@
           muted
         ></video>
 
-        <!-- Video REMOTO: lo que recibe el espectador desde LiveKit. -->
-        <video
-          #videoRemoto
-          class="stage-video remote-video"
-          [class.oculto]="!videoRemotoActivo() || camaraActiva() || pantallaRemotaActiva()"
-          autoplay
-          playsinline
-        ></video>
+        <!-- Cámara del ANFITRIÓN vista por el ESPECTADOR. Igual que en la vista
+             del anfitrión: escenario completo o recuadro flotante sobre la
+             pantalla compartida (esquina inferior derecha). -->
+        <div
+          class="camara-box remote-cam"
+          [class.oculto]="(!videoRemotoActivo() && !pantallaRemotaActiva()) || camaraActiva()"
+          [class.pip]="pantallaRemotaActiva()"
+        >
+          <video
+            #videoRemoto
+            class="stage-video remote-video"
+            [class.oculto]="!videoRemotoActivo() || camaraRemotaApagada()"
+            autoplay
+            playsinline
+          ></video>
+          @if (mostrarAvatarRemoto()) {
+            <div class="pip-avatar" aria-hidden="true">👤</div>
+          }
+          @if (pantallaRemotaActiva()) {
+            <div class="pip-overlay">
+              <span class="pip-name">{{ nombreAnfitrion }}</span>
+              <span class="pip-tag">🖥️ Compartiendo pantalla</span>
+            </div>
+          }
+        </div>
 
         <!-- Pantalla compartida del anfitrión vista por el ESPECTADOR. -->
         <video
@@ -92,7 +126,7 @@
             <div class="no-stream">
               🔒 Inicia sesión para ver la transmisión en video de este live.
             </div>
-          } @else if (!videoRemotoActivo()) {
+          } @else if (!videoRemotoActivo() && !pantallaRemotaActiva()) {
             <div class="no-stream">{{ avisoEspectador }}</div>
           }
           @if (haySesion() && livekitEstado() === 'error') {
@@ -110,6 +144,11 @@
           <div class="live-badge">🔴 EN VIVO</div>
         } @else {
           <div class="live-badge live-badge-off">🗓️ PROGRAMADA</div>
+        }
+
+        <!-- Indicador de que el anfitrión está compartiendo pantalla. -->
+        @if (pantallaCompartida() || pantallaRemotaActiva()) {
+          <div class="screen-chip">🖥️ Pantalla compartida</div>
         }
 
         <!-- Producto promocionado (lo ve el espectador durante el live). -->

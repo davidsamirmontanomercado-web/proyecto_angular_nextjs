@@ -352,6 +352,68 @@
   object-fit:cover;background:#000;
 }
 
+/* ============ CÁMARA DEL ANFITRIÓN: ESCENARIO O RECUADRO FLOTANTE (PiP) ============ */
+/* Contenedor de la cámara. Por defecto ocupa todo el escenario. */
+.camara-box{
+  position:absolute;inset:0;z-index:3;
+  background:#000;
+}
+.camara-box.oculto{display:none}
+/* Reserva cuando la cámara está apagada (o no llega) pero hay pantalla. */
+.camara-box .pip-avatar{
+  position:absolute;inset:0;z-index:1;
+  display:flex;align-items:center;justify-content:center;
+  font-size:46px;color:rgba(255,255,255,.5);
+  background:linear-gradient(135deg,#0f172a,#1e1b4b);
+}
+/* Modo PiP: recuadro pequeño en la esquina inferior derecha sobre la pantalla.
+   Va por encima de la pantalla compartida (z-index 2) y del panel de chat
+   (z-index 6) para que la cámara del vendedor siga viéndose al compartir. */
+.camara-box.pip{
+  inset:auto;
+  right:14px;bottom:14px;
+  width:clamp(104px,20%,158px);
+  aspect-ratio:16/9;height:auto;
+  border-radius:14px;overflow:hidden;
+  border:2px solid rgba(255,255,255,.6);
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+  z-index:7;
+  animation:pip-in .28s ease;
+}
+@keyframes pip-in{
+  from{opacity:0;transform:translateY(10px) scale(.96)}
+  to{opacity:1;transform:none}
+}
+/* En el recuadro la pista se recorta para llenarlo (sin barras negras). */
+.camara-box.pip .stage-video{object-fit:cover;border-radius:12px}
+.camara-box.pip .pip-avatar{font-size:26px;border-radius:12px}
+/* Nombre e indicador superpuestos en el recuadro flotante. */
+.pip-overlay{
+  position:absolute;left:0;right:0;bottom:0;z-index:2;
+  padding:14px 8px 5px;pointer-events:none;
+  background:linear-gradient(to top,rgba(0,0,0,.78),transparent);
+  display:flex;flex-direction:column;gap:1px;
+}
+.pip-name{
+  font-size:11px;font-weight:700;color:#fff;line-height:1.2;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pip-tag{
+  font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;
+  color:#a5b4fc;
+}
+/* Indicador de "pantalla compartida" sobre el escenario. */
+.screen-chip{
+  position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:5;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 13px;border-radius:100px;
+  background:linear-gradient(135deg,rgba(99,102,241,.92),rgba(139,92,246,.92));
+  color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;
+  box-shadow:0 4px 16px rgba(99,102,241,.45);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  pointer-events:none;white-space:nowrap;
+}
+
 /* Botones flotantes sobre el stage (reintentar, activar sonido) */
 .stage-btn{
   position:absolute;left:18px;bottom:96px;z-index:6;
@@ -625,6 +687,21 @@
   .chat-mobile-input .chat-send-bottom{
     width:44px;height:44px;font-size:16px;
   }
+
+  /* Cámara flotante en móvil: arriba a la derecha para no tapar los controles
+     inferiores (input del chat, acciones laterales y controles del player). */
+  .camara-box.pip{
+    top:64px;right:12px;bottom:auto;
+    width:clamp(92px,30%,140px);
+    border-radius:12px;
+  }
+  .camara-box.pip .stage-video{border-radius:10px}
+  .camara-box.pip .pip-avatar{font-size:22px}
+  .pip-overlay{padding:12px 7px 4px}
+  .pip-name{font-size:10px}
+  .pip-tag{font-size:8.5px}
+  /* Indicador de pantalla compartida: bajo el badge EN VIVO, sin taparlo. */
+  .screen-chip{top:60px;left:12px;transform:none;font-size:10px;padding:5px 11px}
 
   /* Controles móvil */
   .player-ctrls{padding:14px 18px}
