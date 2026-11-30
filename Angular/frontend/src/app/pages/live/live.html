@@ -132,8 +132,8 @@
           @if (haySesion() && livekitEstado() === 'error') {
             <button class="stage-btn" (click)="reintentarLiveKit()">🔄 Reintentar conexión</button>
           }
-          @if (haySesion() && livekitEstado() === 'reconectando') {
-            <div class="conexion-chip">🔄 Reconectando con la emisión…</div>
+          @if (haySesion() && recuperandoConexion) {
+            <div class="conexion-chip">🔄 Recuperando la conexión…</div>
           }
           @if (audioBloqueado()) {
             <button class="stage-btn audio" (click)="activarAudio()">🔊 Activar sonido</button>
@@ -349,6 +349,9 @@
                   }
                   @case ('reconectando') {
                     Reconectando con la emisión…
+                  }
+                  @case ('recuperando') {
+                    Recuperando la conexión con la emisión…
                   }
                   @case ('error') {
                     No se pudo conectar con la emisión en tiempo real.

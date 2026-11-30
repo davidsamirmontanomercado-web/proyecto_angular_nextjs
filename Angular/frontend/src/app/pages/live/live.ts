@@ -16,6 +16,7 @@ import {
   Room,
   RoomEvent,
   Track,
+  type DisconnectReason,
   type Participant,
   type RemoteTrack,
   type TrackPublication
@@ -50,8 +51,19 @@ interface ErrorHttp {
   error?: { error?: string; variablesFaltantes?: string[] };
 }
 
-/** Estado de la conexión con la sala de LiveKit. */
-type EstadoLiveKit = 'inactivo' | 'conectando' | 'conectado' | 'reconectando' | 'error';
+/**
+ * Estado de la conexión con la sala de LiveKit.
+ * - `reconectando`: LiveKit está recuperando por su cuenta (señalización/WebRTC).
+ * - `recuperando`:  LiveKit agotó sus reintentos y la app rehace la conexión de
+ *   forma controlada (sala nueva + token nuevo) con retroceso acotado.
+ */
+type EstadoLiveKit =
+  | 'inactivo'
+  | 'conectando'
+  | 'conectado'
+  | 'reconectando'
+  | 'recuperando'
+  | 'error';
 
 @Component({
   selector: 'app-live',
@@ -197,6 +209,31 @@ export class LiveComponent implements OnInit, OnDestroy {
   private room: Room | null = null;
   private conectandoLiveKit = false;
   private limpiarEventosSala: (() => void) | null = null;
+
+  // Reconexión automática controlada: sólo se activa cuando LiveKit agotó su
+  // propia recuperación. Acotada (sin bucle infinito), con retroceso
+  // exponencial y variación aleatoria, y cancelada en cuanto una conexión nueva
+  // tiene éxito.
+  private reconexionIntentos = 0;
+  private reconexionTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly RECONEXION_MAX_INTENTOS = 5;
+  private readonly RECONEXION_BASE_MS = 1000;
+  private readonly RECONEXION_MAX_MS = 15000;
+
+  /**
+   * Diagnóstico del espectador: marcas de tiempo (performance.now()) y datos de
+   * la conexión para medir la experiencia real. No incluye tokens, secretos ni
+   * datos personales. Pocas líneas por sesión para no saturar los logs.
+   */
+  private diag = {
+    ingresoMs: 0,
+    conectadoMs: 0,
+    primeraPistaMs: 0,
+    primerFotogramaMs: 0,
+    reconexiones: 0,
+    motivoDesconexion: ''
+  };
+  private primerFotogramaRegistrado = false;
   /** Pista de cámara local del anfitrión que se está publicando. */
   private readonly pistaVideoLocal = signal<Track | null>(null);
   /** Pista de pantalla local del anfitrión que se está publicando (compartir pantalla). */
@@ -247,6 +284,22 @@ export class LiveComponent implements OnInit, OnDestroy {
       }
       // `attach` mezcla audio y video en el mismo MediaStream del elemento.
       pistas.forEach((p) => p.attach(el));
+      // Se registra (una vez) cuándo se reproduce el primer fotograma, para
+      // medir la latencia real hasta ver video.
+      if (!this.primerFotogramaRegistrado) {
+        el.addEventListener(
+          'playing',
+          () => {
+            if (this.primerFotogramaRegistrado) return;
+            this.primerFotogramaRegistrado = true;
+            this.diag.primerFotogramaMs = performance.now();
+            this.registrarDiag('primer fotograma reproducido', {
+              desdeIngresoMs: Math.round(this.diag.primerFotogramaMs - this.diag.ingresoMs)
+            });
+          },
+          { once: true }
+        );
+      }
     });
     // Pantalla compartida local del anfitrión (su propia captura).
     effect(() => {
@@ -287,6 +340,7 @@ export class LiveComponent implements OnInit, OnDestroy {
     this.detenerPoll();
     this.detenerPresencia(false);
     this.transmisionId = id;
+    this.resetDiag();
     this.transmision.set(null);
     this.anfitrion.set(null);
     this.anfitrionAviso.set(null);
@@ -1074,6 +1128,10 @@ export class LiveComponent implements OnInit, OnDestroy {
   /** Reintento manual de la conexión (botón de la interfaz). */
   reintentarLiveKit(): void {
     if (this.room || this.conectandoLiveKit) return;
+    // Un reintento manual cancela cualquier recuperación pendiente y reinicia
+    // el contador de retroceso: arranca el proceso desde cero.
+    this.cancelarRecuperacion();
+    this.reconexionIntentos = 0;
     this.livekitEstado.set('inactivo');
     this.livekitError.set(null);
     this.sincronizarLiveKit();
@@ -1084,11 +1142,11 @@ export class LiveComponent implements OnInit, OnDestroy {
    * el anfitrión, publica cámara y micrófono. Un espectador nunca publica: el
    * token del backend no le concede ese permiso.
    */
-  private async conectarLiveKit(): Promise<void> {
+  private async conectarLiveKit(esRecuperacion = false): Promise<void> {
     const id = this.transmisionId;
     this.conectandoLiveKit = true;
-    this.livekitEstado.set('conectando');
-    this.livekitError.set(null);
+    this.livekitEstado.set(esRecuperacion ? 'recuperando' : 'conectando');
+    if (!esRecuperacion) this.livekitError.set(null);
     let room: Room | null = null;
     let limpiar: () => void = () => undefined;
 
@@ -1110,7 +1168,22 @@ export class LiveComponent implements OnInit, OnDestroy {
       // La ruta pudo cambiar o el live pudo cerrarse mientras se pedía el token.
       if (this.transmisionId !== id || this.finalizada() || !this.haySesion()) return;
 
-      room = new Room({ adaptiveStream: true, dynacast: true });
+      room = new Room({
+        // Adapta la calidad suscrita al tamaño real del <video> y a la red.
+        adaptiveStream: true,
+        // Pausa las capas de video que nadie está consumiendo (ahorra CPU/ancho).
+        dynacast: true,
+        // Procesado de audio razonable para voz en vivo.
+        audioCaptureDefaults: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        // `balanced`: prioriza fluidez y calidad según la conexión, sin forzar
+        // siempre resolución máxima ni siempre framerate (evita cortes en redes
+        // lentas y no castiga la calidad en redes buenas).
+        publishDefaults: { degradationPreference: 'balanced' }
+      });
       limpiar = this.registrarEventosSala(room);
       await room.connect(datos.url, datos.token);
 
@@ -1124,6 +1197,15 @@ export class LiveComponent implements OnInit, OnDestroy {
       this.limpiarEventosSala = limpiar;
       this.rolLiveKit.set(datos.rol);
       this.livekitEstado.set('conectado');
+      // Conexión lograda: se cancelan los reintentos pendientes y se reinicia el
+      // contador de retroceso (una recuperación previa ya no aplica).
+      this.cancelarRecuperacion();
+      this.reconexionIntentos = 0;
+      this.diag.conectadoMs = performance.now();
+      this.registrarDiag('conectado a la sala', {
+        rol: datos.rol,
+        desdeIngresoMs: Math.round(this.diag.conectadoMs - this.diag.ingresoMs)
+      });
       this.audioBloqueado.set(!room.canPlaybackAudio);
       // El anfitrión puede estar publicando YA (el espectador entra en una
       // emisión en curso): se sincronizan las pistas realmente suscritas para no
@@ -1141,8 +1223,27 @@ export class LiveComponent implements OnInit, OnDestroy {
         }
       }
       if (this.transmisionId !== id) return;
-      this.livekitError.set(this.mensajeLiveKit(err));
-      this.livekitEstado.set('error');
+      // Un fallo transitorio (red, ICE, timeout) no es definitivo: tanto en la
+      // conexión inicial como en una recuperación se entra al flujo de
+      // retroceso acotado, en lugar de mostrar un error y un botón manual que el
+      // espectador tendría que pulsar. Sólo corta un fallo permanente (sesión,
+      // permisos, configuración del servidor o emisión cerrada).
+      if (
+        !this.esFalloPermanente(err) &&
+        !this.finalizada() &&
+        this.haySesion() &&
+        this.enVivo
+      ) {
+        this.livekitError.set(null);
+        this.livekitEstado.set('recuperando');
+        this.registrarDiag('conexión fallida; iniciando recuperación', {
+          motivo: this.mensajeLiveKit(err)
+        });
+        this.programarIntentoRecuperacion();
+      } else {
+        this.livekitError.set(this.mensajeLiveKit(err));
+        this.livekitEstado.set('error');
+      }
     } finally {
       this.conectandoLiveKit = false;
     }
@@ -1159,16 +1260,25 @@ export class LiveComponent implements OnInit, OnDestroy {
     // llegue tarde, se pierda o su orden no sea el esperado.
     const alCambiarPistas = (): void => this.reconciliarPistasRemotas(room);
 
-    const alDesconectar = (): void => {
-      // Sólo interesa la desconexión no provocada por nosotros (p. ej. red).
+    const alDesconectar = (motivo?: DisconnectReason): void => {
+      // Sólo interesa la desconexión NO provocada por nosotros: al cerrar la
+      // sala se anula `this.room` antes de desconectar, así que este caso se
+      // descarta aquí. Tampoco se recupera si el live ya finalizó.
       if (this.room !== room || this.finalizada()) return;
+      this.diag.motivoDesconexion = String(motivo ?? 'desconocido');
+      this.diag.reconexiones += 1;
       this.limpiarPistasRemotas();
-      this.livekitEstado.set('error');
-      this.livekitError.set('Se perdió la conexión con la emisión. Reintenta para volver a entrar.');
+      // No se muestra error ni botón manual: se inicia la recuperación
+      // automática (con estado visible y sin bucles infinitos).
+      this.iniciarRecuperacion(room);
     };
 
     const alReconectar = (): void => this.livekitEstado.set('reconectando');
     const alReconectado = (): void => {
+      // LiveKit recuperó por su cuenta: se cancela cualquier recuperación
+      // pendiente iniciada por la app y se vuelve a 'conectado'.
+      this.cancelarRecuperacion();
+      this.reconexionIntentos = 0;
       this.livekitEstado.set('conectado');
       // Tras una reconexión LiveKit vuelve a suscribir: se relee el estado real.
       this.reconciliarPistasRemotas(room);
@@ -1248,6 +1358,14 @@ export class LiveComponent implements OnInit, OnDestroy {
     }
     for (const anterior of [this.pistaPantallaRemota()]) {
       if (anterior && !pantallas.includes(anterior)) anterior.detach();
+    }
+
+    // Primera pista de video recibida: hito del diagnóstico del espectador.
+    if (!this.diag.primeraPistaMs && normales.length > 0) {
+      this.diag.primeraPistaMs = performance.now();
+      this.registrarDiag('primera pista de video recibida', {
+        desdeIngresoMs: Math.round(this.diag.primeraPistaMs - this.diag.ingresoMs)
+      });
     }
 
     this.pistasRemotas.set(normales);
@@ -1464,6 +1582,10 @@ export class LiveComponent implements OnInit, OnDestroy {
    * y desconecta (deteniendo también las pistas locales).
    */
   private async desconectarLiveKit(): Promise<void> {
+    // Un cierre deliberado (salir, finalizar, cambiar de transmisión) cancela
+    // cualquier recuperación pendiente: no debe reconectar tras cerrarse.
+    this.cancelarRecuperacion();
+    this.reconexionIntentos = 0;
     const room = this.room;
     const limpiar = this.limpiarEventosSala;
     this.room = null;
@@ -1485,14 +1607,129 @@ export class LiveComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ---- Recuperación de conexión y diagnóstico -----------------------------
+
+  /**
+   * LiveKit agotó su propia reconexión (o el WebRTC cayó): se intenta una
+   * recuperación controlada creando una sala nueva con un token nuevo. Está
+   * acotada y usa retroceso para no convertirse en un bucle infinito.
+   */
+  private iniciarRecuperacion(roomAnterior: Room): void {
+    // La sala muerta se desmonta antes de crear otra: nunca hay dos salas vivas
+    // para el mismo participante.
+    if (this.limpiarEventosSala) this.limpiarEventosSala();
+    this.limpiarEventosSala = null;
+    if (this.room === roomAnterior) this.room = null;
+    try {
+      void roomAnterior.disconnect(true);
+    } catch {
+      /* ya estaba cerrada */
+    }
+
+    // Sin sesión, sin emisión o con el live cerrado no hay nada que recuperar.
+    if (this.finalizada() || !this.haySesion() || !this.enVivo) {
+      this.livekitEstado.set('error');
+      this.livekitError.set('Se perdió la conexión y la emisión ya no está disponible.');
+      return;
+    }
+
+    this.livekitEstado.set('recuperando');
+    this.livekitError.set(null);
+    this.registrarDiag('desconexión detectada; iniciando recuperación', {
+      motivo: this.diag.motivoDesconexion
+    });
+    this.programarIntentoRecuperacion();
+  }
+
+  /** Programa el siguiente intento con retroceso exponencial + variación aleatoria. */
+  private programarIntentoRecuperacion(): void {
+    if (this.reconexionTimer !== null) return;
+    if (this.reconexionIntentos >= this.RECONEXION_MAX_INTENTOS) {
+      // Se agotaron los intentos: aquí SÍ procede el botón manual.
+      this.livekitEstado.set('error');
+      this.livekitError.set(
+        'No se pudo restablecer la conexión automáticamente. Pulsa "Reintentar conexión".'
+      );
+      this.registrarDiag('recuperación agotada', { intentos: this.reconexionIntentos });
+      return;
+    }
+    const intento = this.reconexionIntentos++;
+    const base = Math.min(this.RECONEXION_BASE_MS * 2 ** intento, this.RECONEXION_MAX_MS);
+    // ±30 % de variación para evitar reconexiones sincronizadas.
+    const jitter = base * 0.3 * (Math.random() * 2 - 1);
+    const espera = Math.max(500, Math.round(base + jitter));
+    this.reconexionTimer = setTimeout(() => {
+      this.reconexionTimer = null;
+      void this.ejecutarRecuperacion();
+    }, espera);
+  }
+
+  private async ejecutarRecuperacion(): Promise<void> {
+    const id = this.transmisionId;
+    if (this.finalizada() || !this.haySesion() || !this.enVivo) return;
+    if (this.room || this.conectandoLiveKit) return;
+    await this.conectarLiveKit(true);
+    // Si la ruta cambió mientras se recuperaba, no se reintenta sobre otra
+    // transmisión.
+    if (this.transmisionId !== id) return;
+    // Si sigue en recuperación (fallo transitorio) se reintenta; si ya conectó
+    // o falló de forma definitiva, se detiene.
+    if (this.livekitEstado() === 'recuperando') this.programarIntentoRecuperacion();
+  }
+
+  private cancelarRecuperacion(): void {
+    if (this.reconexionTimer !== null) {
+      clearTimeout(this.reconexionTimer);
+      this.reconexionTimer = null;
+    }
+  }
+
+  /** ¿El fallo es definitivo (no tiene sentido reintentar)? */
+  private esFalloPermanente(err: unknown): boolean {
+    const status = (err as ErrorHttp | undefined)?.status;
+    // 503 = el servidor no tiene credenciales de LiveKit: reintentar no lo
+    // arregla hasta que se corrija el despliegue, así que se informa ya.
+    return status === 401 || status === 403 || status === 404 || status === 409 || status === 503;
+  }
+
+  /** Reinicia las marcas de diagnóstico al entrar (o cambiar) a una transmisión. */
+  private resetDiag(): void {
+    this.diag = {
+      ingresoMs: performance.now(),
+      conectadoMs: 0,
+      primeraPistaMs: 0,
+      primerFotogramaMs: 0,
+      reconexiones: 0,
+      motivoDesconexion: ''
+    };
+    this.primerFotogramaRegistrado = false;
+  }
+
+  /**
+   * Registro estructurado de diagnóstico (prefijo propio, pocas líneas por
+   * sesión). Nunca incluye tokens, secretos ni cookies.
+   */
+  private registrarDiag(mensaje: string, datos?: Record<string, unknown>): void {
+    if (datos) console.info(`[synapse-live] ${mensaje}`, datos);
+    else console.info(`[synapse-live] ${mensaje}`);
+  }
+
+  /** ¿Hay una recuperación de conexión en curso (de LiveKit o de la app)? */
+  get recuperandoConexion(): boolean {
+    const estado = this.livekitEstado();
+    return estado === 'recuperando' || estado === 'reconectando';
+  }
+
   /** Aviso que ve el espectador mientras no llega video del anfitrión. */
   get avisoEspectador(): string {
     if (this.livekitError()) return this.livekitError() as string;
     switch (this.livekitEstado()) {
       case 'conectando':
-        return 'Conectando con la emisión en tiempo real…';
-      case 'conectado':
+        return 'Conectando con la transmisión…';
       case 'reconectando':
+      case 'recuperando':
+        return 'Recuperando la conexión…';
+      case 'conectado':
         return 'Esperando a que el anfitrión publique su video…';
       default:
         return 'Esperando a que el anfitrión empiece a emitir…';
