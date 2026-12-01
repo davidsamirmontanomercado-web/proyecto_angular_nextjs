@@ -132,6 +132,7 @@ function bloqueDetalle(data: PedidoEmailData): string {
       ${fila('Estado', esc(etiquetaEstado(data.estado)))}
       ${fila('Pago', esc(etiquetaPago(data.pagoEstado)))}
       ${fila('Método', esc(data.metodoPago))}
+      ${data.referenciaPago ? fila('Referencia reportada', esc(data.referenciaPago)) : ''}
     </table>
   </div>
 
@@ -175,9 +176,8 @@ function bloqueTransferencia(info: InfoPagoTransferencia): string {
     <h3 style="margin:0 0 8px;color:#1e3a8a;font-size:14px;">Datos para tu transferencia</h3>
     <table style="width:100%;border-collapse:collapse;">${filas}</table>
     <p style="margin:12px 0 0;color:#1e3a8a;font-size:12px;">
-      Transfiere el total indicado y reporta la referencia desde el detalle del pedido.
-      El administrador verificará el ingreso en la cuenta bancaria. La entrega o devolución
-      se realiza manualmente fuera de LiveMarket.
+      La referencia informada quedó asociada al pedido. El administrador verificará el ingreso
+      en la cuenta bancaria; este correo no confirma que el dinero haya sido recibido.
     </p>
   </div>`;
 }
@@ -212,10 +212,13 @@ export function enviarCompradorPedidoCreado(
 ): Promise<MailSendResult> {
   const esTransferencia = data.metodoPago === 'transferencia';
   const bloquePago = esTransferencia && infoPago ? bloqueTransferencia(infoPago) : '';
+  const intro = esTransferencia
+    ? `Hola <strong>${esc(data.compradorNombre)}</strong>, recibimos tu pedido y la referencia de transferencia. El pago quedó reportado, pendiente de verificación manual en la cuenta bancaria.`
+    : `Hola <strong>${esc(data.compradorNombre)}</strong>, tu pedido quedó registrado. Te avisaremos sobre cada cambio del rastreo.`;
 
   const html = plantilla(
     'Recibimos tu pedido',
-    `Hola <strong>${esc(data.compradorNombre)}</strong>, tu pedido quedó registrado. Te avisaremos cuando el pago sea verificado y sobre cada cambio del rastreo.`,
+    intro,
     bloqueDetalle(data) + bloquePago,
     { texto: 'Sigue el rastreo de tu pedido en tu perfil' }
   );
@@ -225,7 +228,9 @@ export function enviarCompradorPedidoCreado(
     toName: data.compradorNombre,
     subject: `Pedido #${data.pedidoId} recibido - LiveMarket`,
     html,
-    text: `Recibimos tu pedido #${data.pedidoId}. Total: ${formatearMoneda(data.total)}. Estado: ${etiquetaEstado(data.estado)}.`,
+    text: esTransferencia
+      ? `Recibimos tu pedido #${data.pedidoId} y la referencia de transferencia. El pago quedó reportado, pendiente de verificación manual. Total: ${formatearMoneda(data.total)}.`
+      : `Recibimos tu pedido #${data.pedidoId}. Total: ${formatearMoneda(data.total)}. Estado: ${etiquetaEstado(data.estado)}.`,
   });
 }
 

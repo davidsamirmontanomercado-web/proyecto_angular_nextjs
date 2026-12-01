@@ -209,7 +209,7 @@
           <h2>
             @if (pasoCheckout() === 'datos') { Datos de Entrega }
             @else if (pasoCheckout() === 'revision') { Confirmar Pedido }
-            @else { Pago del Pedido }
+            @else { Pedido recibido }
           </h2>
           <button class="btn-close" (click)="cerrarCheckout()">×</button>
         </div>
@@ -224,7 +224,7 @@
           </div>
           <div class="step-line"></div>
           <div class="step" [class.active]="pasoCheckout() === 'pago'">
-            <span class="step-dot">3</span> Pago
+            <span class="step-dot">3</span> Estado
           </div>
         </div>
 
@@ -365,7 +365,66 @@
               <div class="review-card">
                 <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia bancaria (Bancolombia, Nequi, Daviplata)' }}</p>
                 @if (formEntrega.metodo_pago === 'transferencia') {
-                  <p class="muted">En el siguiente paso verás la cuenta a la que debes transferir.</p>
+                  @if (infoPago(); as pago) {
+                    <div class="transfer-box mt-3">
+                      <div class="transfer-rows">
+                        @if (pago.nequi) {
+                          <div class="transfer-row">
+                            <span>Nequi</span>
+                            <strong class="copyable">
+                              {{ pago.nequi }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.nequi)" title="Copiar número de Nequi">📋</button>
+                            </strong>
+                          </div>
+                        }
+                        @if (pago.titular) {
+                          <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
+                        }
+                        @if (pago.daviplata) {
+                          <div class="transfer-row">
+                            <span>Daviplata</span>
+                            <strong class="copyable">
+                              {{ pago.daviplata }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.daviplata)" title="Copiar número de Daviplata">📋</button>
+                            </strong>
+                          </div>
+                        }
+                        @if (pago.numeroCuenta) {
+                          @if (pago.banco) {
+                            <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
+                          }
+                          @if (pago.tipoCuenta) {
+                            <div class="transfer-row"><span>Tipo de cuenta</span><strong>{{ pago.tipoCuenta }}</strong></div>
+                          }
+                          <div class="transfer-row">
+                            <span>Número de cuenta</span>
+                            <strong class="copyable">
+                              {{ pago.numeroCuenta }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar número de cuenta">📋</button>
+                            </strong>
+                          </div>
+                        }
+                      </div>
+                      <p class="transfer-note">
+                        Transfiere <strong>{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> desde Nequi antes de enviar el pedido. Escribe la referencia de la operación abajo; el administrador verificará el abono en el banco.
+                      </p>
+                    </div>
+                    <div class="form-group mt-4">
+                      <label for="referencia-pago">Referencia de la transferencia</label>
+                      <input
+                        id="referencia-pago"
+                        type="text"
+                        [(ngModel)]="referenciaPago"
+                        maxlength="100"
+                        placeholder="Número de operación o referencia de Nequi">
+                    </div>
+                    <label class="transfer-check">
+                      <input type="checkbox" [(ngModel)]="confirmoTransferencia">
+                      <span>Confirmo que ya envié el total indicado. Entiendo que el pago queda reportado y el administrador debe verificarlo.</span>
+                    </label>
+                  } @else {
+                    <p class="muted">Los datos de transferencia no están disponibles. Vuelve al paso anterior o selecciona contra entrega.</p>
+                  }
                 }
               </div>
             </div>
@@ -396,21 +455,24 @@
 
           <div class="modal-footer mt-8">
             <button class="btn btn-premium-outline" (click)="volverADatos()" [disabled]="enviandoPedido()">Volver</button>
-            <button class="btn btn-premium" (click)="realizarPedido()" [disabled]="enviandoPedido()">
-              {{ enviandoPedido() ? 'Procesando...' : 'Confirmar y enviar pedido' }}
+            <button
+              class="btn btn-premium"
+              (click)="realizarPedido()"
+              [disabled]="enviandoPedido() || (formEntrega.metodo_pago === 'transferencia' && (!confirmoTransferencia || referenciaPago.trim().length < 3))">
+              {{ enviandoPedido() ? 'Procesando...' : (formEntrega.metodo_pago === 'transferencia' ? 'Enviar pedido con pago reportado' : 'Confirmar y enviar pedido') }}
             </button>
           </div>
         } @else {
           <div class="modal-body">
             <div class="success-head">
               <div class="success-ic">✅</div>
-              <h3>¡Pedido creado con éxito!</h3>
+              <h3>{{ formEntrega.metodo_pago === 'transferencia' ? 'Pedido recibido; pago pendiente de verificación' : '¡Pedido creado con éxito!' }}</h3>
               <p class="instruction">
                 @if (formEntrega.metodo_pago === 'transferencia') {
                   @if (pedidosCreados() > 1) {
-                    Creamos un pedido para cada empresa. Transfiere el total, entra en <strong>Mis pedidos</strong> y reporta la referencia en cada detalle. Un administrador verificará el ingreso antes de que cada vendedor pueda aceptar.
+                    Creamos un pedido para cada empresa y asociamos la referencia reportada. El pago está pendiente de verificación manual; ningún vendedor podrá aceptar hasta que el administrador confirme el abono.
                   } @else {
-                    Transfiere el total, entra en <strong>Mis pedidos</strong> y reporta la referencia desde el detalle. Un administrador verificará el ingreso antes de que el vendedor pueda aceptar.
+                    Registramos tu referencia. El pago está pendiente de verificación manual; el vendedor no podrá aceptar hasta que el administrador confirme el abono.
                   }
                 } @else {
                   @if (pedidosCreados() > 1) {
@@ -424,63 +486,13 @@
             </div>
 
             @if (formEntrega.metodo_pago === 'transferencia') {
-              @if (infoPago(); as pago) {
-                <div class="review-block mt-6">
-                  <label class="review-label">🏦 Transfiere el pago a</label>
-                  <div class="transfer-box">
-                    <div class="transfer-rows">
-                      @if (pago.banco) {
-                        <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
-                      }
-                      @if (pago.tipoCuenta) {
-                        <div class="transfer-row"><span>Tipo de cuenta</span><strong>{{ pago.tipoCuenta }}</strong></div>
-                      }
-                      @if (pago.numeroCuenta) {
-                        <div class="transfer-row">
-                          <span>Número de cuenta</span>
-                          <strong class="copyable">
-                            {{ pago.numeroCuenta }}
-                            <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar">📋</button>
-                          </strong>
-                        </div>
-                      }
-                      @if (pago.titular) {
-                        <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
-                      }
-                      @if (pago.nit) {
-                        <div class="transfer-row"><span>NIT / Cédula</span><strong>{{ pago.nit }}</strong></div>
-                      }
-                      @if (pago.nequi) {
-                        <div class="transfer-row">
-                          <span>Nequi</span>
-                          <strong class="copyable">
-                            {{ pago.nequi }}
-                            <button type="button" class="btn-copy" (click)="copiar(pago.nequi)" title="Copiar">📋</button>
-                          </strong>
-                        </div>
-                      }
-                      @if (pago.daviplata) {
-                        <div class="transfer-row">
-                          <span>Daviplata</span>
-                          <strong class="copyable">
-                            {{ pago.daviplata }}
-                            <button type="button" class="btn-copy" (click)="copiar(pago.daviplata)" title="Copiar">📋</button>
-                          </strong>
-                        </div>
-                      }
-                    </div>
-                    <p class="transfer-note">
-                      Transfiere <strong>{{ totalPedido() | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> a esta cuenta y guarda la referencia bancaria. El ingreso se verificará manualmente. Si el pedido se cancela después de recibir el pago, la devolución se realizará manualmente desde el banco.
-                    </p>
-                  </div>
+              <div class="review-block mt-6">
+                <label class="review-label">🏦 Transferencia reportada</label>
+                <div class="transfer-box">
+                  <p class="transfer-note">Referencia registrada: <strong>{{ referenciaPago }}</strong></p>
+                  <p class="transfer-note">No realices otra transferencia. El administrador verificará el abono real en Nequi; el pedido todavía no está confirmado.</p>
                 </div>
-              } @else {
-                <div class="review-block mt-6">
-                  <div class="transfer-box warning">
-                    <p class="transfer-note">Coordina el pago directamente con el vendedor desde tu historial de pedidos.</p>
-                  </div>
-                </div>
-              }
+              </div>
             } @else {
               <div class="review-block mt-6">
                 <div class="transfer-box">

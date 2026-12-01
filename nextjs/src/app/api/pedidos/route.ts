@@ -88,6 +88,7 @@ export async function POST(request: Request) {
       direccion,
       referencia_entrega
     } = body;
+    const referenciaPago = typeof body?.pago_referencia === 'string' ? body.pago_referencia.trim() : '';
 
     if (!Array.isArray(itemsSolicitados) || !itemsSolicitados.length || itemsSolicitados.length > 50 ||
         !ciudad || !municipio || !direccion || !metodo_pago) {
@@ -95,6 +96,14 @@ export async function POST(request: Request) {
     }
     if (!['transferencia', 'contraentrega'].includes(metodo_pago)) {
       return CORS.json(request, { error: 'Método de pago no válido.' }, 400);
+    }
+    if (metodo_pago === 'transferencia') {
+      if (!getInfoPagoTransferencia()) {
+        return CORS.json(request, { error: 'La transferencia no está configurada actualmente.' }, 409);
+      }
+      if (referenciaPago.length < 3 || referenciaPago.length > 100) {
+        return CORS.json(request, { error: 'La referencia de transferencia debe tener entre 3 y 100 caracteres.' }, 400);
+      }
     }
 
     const cantidades = new Map<string, number>();
@@ -163,8 +172,9 @@ export async function POST(request: Request) {
       const vendedorItems = itemsPorVendedor[vendedorId];
       const total = vendedorItems.reduce((sum: number, item: any) => sum + (item.precio_unitario * item.cantidad), 0);
 
-      // "pendiente" significa que esperamos la transferencia, no que el dinero
-      // ya haya llegado a la cuenta de la plataforma.
+      // "reportado" sólo registra la referencia que envió el comprador;
+      // el administrador aún debe verificar el ingreso real en el banco.
+      const transferenciaReportada = metodo_pago === 'transferencia';
       const { data: pedido, error: pedidoErr } = await admin
         .from('pedidos')
         .insert({
@@ -172,7 +182,9 @@ export async function POST(request: Request) {
           vendedor_id: vendedorId,
           total,
           estado: 'pendiente',
-          pago_estado: metodo_pago === 'transferencia' ? 'pendiente' : 'no_aplica',
+          pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
+          pago_referencia: transferenciaReportada ? referenciaPago : null,
+          pago_actualizado_at: transferenciaReportada ? new Date().toISOString() : null,
           metodo_pago,
           ciudad,
           municipio,
@@ -212,7 +224,9 @@ export async function POST(request: Request) {
     return CORS.json(request, {
       data: pedidosCreados,
       pago: getInfoPagoTransferencia(),
-      message: 'Pedido(s) realizado(s) con éxito.'
+      message: metodo_pago === 'transferencia'
+        ? 'Pedido(s) recibido(s). La transferencia quedó reportada y pendiente de verificación manual.'
+        : 'Pedido(s) realizado(s) con éxito.'
     }, 201);
 
   } catch (err: any) {
@@ -277,6 +291,7 @@ async function notificarPedidosCreados(
       municipio: pedido.municipio,
       direccion: pedido.direccion,
       referenciaEntrega: pedido.referencia_entrega,
+      referenciaPago: pedido.pago_referencia,
       items: emailItems,
       fecha: pedido.created_at || new Date().toISOString(),
     };

@@ -43,19 +43,17 @@ export class ComprarProductosComponent implements OnInit {
   cargando = signal(true);
   enviandoPedido = signal(false);
   mostrarCheckout = signal(false);
-  // Paso del checkout: primero se capturan/confirman los datos, luego se revisa
-  // todo antes de enviar el pedido a la(s) empresa(s) y, por último, se muestran
-  // las instrucciones de pago (transferencia) con el pedido ya creado.
+  // La transferencia se realiza y se reporta en la revisión antes de crear el pedido.
   pasoCheckout = signal<'datos' | 'revision' | 'pago'>('datos');
 
   // Datos de la cuenta receptora de la plataforma para pagar por transferencia.
   infoPago = signal<InfoPagoTransferencia | null>(null);
   cargandoPago = signal(false);
   pagoConfigurado = signal(false);
+  referenciaPago = '';
+  confirmoTransferencia = false;
   // Cantidad de pedidos (empresas) creados en el último checkout.
   pedidosCreados = signal(0);
-  // Total del último pedido creado (el carrito se vacía tras enviar).
-  totalPedido = signal(0);
   
   // Filtros avanzados
   filtros = {
@@ -212,6 +210,8 @@ export class ComprarProductosComponent implements OnInit {
       this.toast.info('Tu carrito está vacío.');
       return;
     }
+    this.referenciaPago = '';
+    this.confirmoTransferencia = false;
     this.pasoCheckout.set('datos');
     this.mostrarCheckout.set(true);
     this.cargarInfoPago();
@@ -277,12 +277,27 @@ export class ComprarProductosComponent implements OnInit {
       this.toast.err('Por favor completa todos los datos de entrega.');
       return;
     }
+    if (this.formEntrega.metodo_pago === 'transferencia') {
+      if (!this.pagoConfigurado() || !this.infoPago()) {
+        this.toast.err('La transferencia no está configurada. Selecciona contra entrega o vuelve a intentarlo más tarde.');
+        return;
+      }
+      const referencia = this.referenciaPago.trim();
+      if (referencia.length < 3 || referencia.length > 100) {
+        this.toast.err('Escribe la referencia de la transferencia (3 a 100 caracteres).');
+        return;
+      }
+      if (!this.confirmoTransferencia) {
+        this.toast.err('Confirma que ya realizaste la transferencia antes de enviar el pedido.');
+        return;
+      }
+    }
 
     this.enviandoPedido.set(true);
-    this.totalPedido.set(this.total);
 
     const pedidoData = {
       ...this.formEntrega,
+      pago_referencia: this.formEntrega.metodo_pago === 'transferencia' ? this.referenciaPago.trim() : null,
       items: this.carrito().map(item => ({
         producto_id: item.producto.id,
         vendedor_id: item.producto.vendedor_id,
@@ -299,9 +314,11 @@ export class ComprarProductosComponent implements OnInit {
           this.infoPago.set(res.pago);
           this.pagoConfigurado.set(true);
         }
-        this.toast.ok(empresas > 1
-          ? `¡Pedido enviado a ${empresas} empresas con éxito!`
-          : '¡Pedido enviado a la empresa con éxito!');
+        this.toast.ok(this.formEntrega.metodo_pago === 'transferencia'
+          ? `Pedido enviado. Pago reportado, pendiente de verificación manual.`
+          : empresas > 1
+            ? `¡Pedido enviado a ${empresas} empresas con éxito!`
+            : '¡Pedido enviado a la empresa con éxito!');
         this.carrito.set([]);
         this.save();
         this.enviandoPedido.set(false);
