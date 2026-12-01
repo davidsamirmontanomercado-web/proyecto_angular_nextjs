@@ -99,9 +99,16 @@ export async function POST(request: Request) {
 
     const cantidades = new Map<string, number>();
     for (const item of itemsSolicitados) {
-      const productoId = typeof item?.producto_id === 'string' ? item.producto_id.trim() : '';
+      const rawProductoId = item?.producto_id;
+      const productoId =
+        typeof rawProductoId === 'string'
+          ? rawProductoId.trim()
+          : typeof rawProductoId === 'number' && Number.isSafeInteger(rawProductoId)
+            ? String(rawProductoId)
+            : '';
+      const idNumerico = /^\d+$/.test(productoId) && Number.isSafeInteger(Number(productoId)) && Number(productoId) > 0;
       const cantidad = Number(item?.cantidad);
-      if (!UUID_RE.test(productoId) ||
+      if ((!UUID_RE.test(productoId) && !idNumerico) ||
           !Number.isSafeInteger(cantidad) || cantidad <= 0 || cantidad > 100) {
         return CORS.json(request, { error: 'Hay productos o cantidades no válidas en el pedido.' }, 400);
       }
