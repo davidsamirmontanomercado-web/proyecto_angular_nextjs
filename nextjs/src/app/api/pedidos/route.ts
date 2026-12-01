@@ -1,5 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { cors, requireUser, requireRole, mapErrorBD } from '@/lib/api/http';
+import { cors, requireUser, requireRole, mapErrorBD, UUID_RE } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { getInfoPagoTransferencia } from '@/lib/pago';
 import {
@@ -97,11 +97,11 @@ export async function POST(request: Request) {
       return CORS.json(request, { error: 'Método de pago no válido.' }, 400);
     }
 
-    const cantidades = new Map<number, number>();
+    const cantidades = new Map<string, number>();
     for (const item of itemsSolicitados) {
-      const productoId = Number(item?.producto_id);
+      const productoId = typeof item?.producto_id === 'string' ? item.producto_id.trim() : '';
       const cantidad = Number(item?.cantidad);
-      if (!Number.isSafeInteger(productoId) || productoId <= 0 ||
+      if (!UUID_RE.test(productoId) ||
           !Number.isSafeInteger(cantidad) || cantidad <= 0 || cantidad > 100) {
         return CORS.json(request, { error: 'Hay productos o cantidades no válidas en el pedido.' }, 400);
       }
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
       return CORS.json(request, { error: 'Uno o más productos ya no están disponibles.' }, 409);
     }
 
-    const productoPorId = new Map<number, any>(productos.map((p: any) => [Number(p.id), p]));
+    const productoPorId = new Map<string, any>(productos.map((p: any) => [String(p.id), p]));
     const items = [...cantidades.entries()].map(([productoId, cantidad]) => {
       const producto = productoPorId.get(productoId);
       return {
