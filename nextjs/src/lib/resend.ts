@@ -74,8 +74,8 @@ export type MailSendResult =
 
 // Remitente: nombre reconocible de la marca. "no-reply" sigue siendo válido,
 // pero el nombre "LiveMarket" ayuda a los filtros a identificar el remitente.
-const fromEmail = process.env.MAIL_FROM || 'soporte@signasep.site';
-const fromName = process.env.MAIL_FROM_NAME || 'LiveMarket';
+const fromEmail = process.env.MAIL_FROM?.trim() || 'soporte@signasep.site';
+const fromName = process.env.MAIL_FROM_NAME?.trim() || 'LiveMarket';
 
 // Dirección de respuesta: a donde llegan las respuestas de los usuarios.
 // Si no se define, se usa la misma que el remitente.
@@ -90,15 +90,33 @@ const replyToEmail = process.env.MAIL_REPLY_TO || fromEmail;
  */
 export async function sendEmail({
   to,
-  toName,
   subject,
   text,
   html,
 }: MailOptions): Promise<MailSendResult> {
-  // Sin clave, Resend lanzaría un error de autenticación. Se avisa explícitamente
-  // (sin revelar el valor) para que la causa sea reconocible al primer vistazo.
   if (!process.env.RESEND_API_KEY) {
     console.error('[Resend] RESEND_API_KEY no está definida en el entorno.');
+    return {
+      ok: false,
+      estado: 'rechazado',
+      error: {
+        code: 'MISSING_API_KEY',
+        message: 'Falta configurar RESEND_API_KEY en el backend.',
+      },
+    };
+  }
+
+  const destinatario = to.trim();
+  if (!destinatario) {
+    console.error('[Resend] Envío rechazado: destinatario vacío.');
+    return {
+      ok: false,
+      estado: 'rechazado',
+      error: {
+        code: 'MISSING_RECIPIENT',
+        message: 'No hay un correo destinatario disponible.',
+      },
+    };
   }
 
   // Versión en texto plano: importante para entregabilidad. Los filtros de spam
@@ -108,7 +126,7 @@ export async function sendEmail({
   try {
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
-      to: toName ? [`${toName} <${to}>`] : [to],
+      to: [destinatario],
       replyTo: replyToEmail,
       subject,
       html,

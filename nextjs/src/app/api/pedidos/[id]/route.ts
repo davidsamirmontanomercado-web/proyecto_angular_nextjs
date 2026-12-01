@@ -221,7 +221,7 @@ export async function PATCH(
     }
 
     try {
-      const { emailData, compradorCorreo, vendedorCorreo } = await prepararEmailPedido(auth.db, data);
+      const { emailData, compradorCorreo, vendedorCorreo } = await prepararEmailPedido(admin, data);
       const envios: Promise<unknown>[] = [];
       if (estado !== undefined && compradorCorreo && emailData) {
         envios.push(enviarCompradorCambioEstado(emailData, compradorCorreo));
@@ -235,6 +235,11 @@ export async function PATCH(
         }
       }
       await Promise.all(envios);
+      if (estado !== undefined && !compradorCorreo) {
+        console.error('[Pedido PATCH] No se pudo notificar al comprador: el perfil no tiene correo disponible.', {
+          pedidoId: id,
+        });
+      }
     } catch (efectoErr) {
       console.error('[Pedido PATCH] Error enviando correos:', efectoErr);
     }
@@ -316,7 +321,10 @@ async function prepararEmailPedido(
   db: SupabaseClient,
   pedido: any
 ): Promise<{ emailData: PedidoEmailData | null; compradorCorreo: string; vendedorCorreo: string }> {
-  const [{ data: items }, { data: usuarios }] = await Promise.all([
+  const [
+    { data: items, error: itemsError },
+    { data: usuarios, error: usuariosError },
+  ] = await Promise.all([
     db
       .from('pedido_items')
       .select('cantidad, precio_unitario, producto:productos(id, nombre)')
@@ -326,6 +334,12 @@ async function prepararEmailPedido(
       .select('id, nombre, correo')
       .in('id', [pedido.comprador_id, pedido.vendedor_id]),
   ]);
+  if (itemsError) {
+    console.error('[Pedido PATCH] No se pudieron consultar los productos para el correo:', itemsError.message);
+  }
+  if (usuariosError) {
+    console.error('[Pedido PATCH] No se pudieron consultar los destinatarios del correo:', usuariosError.message);
+  }
 
   const comprador = (usuarios || []).find((u: any) => u.id === pedido.comprador_id);
   const vendedor = (usuarios || []).find((u: any) => u.id === pedido.vendedor_id);

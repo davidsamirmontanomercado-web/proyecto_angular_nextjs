@@ -251,11 +251,18 @@ async function notificarPedidosCreados(
   const vendedorIds = [...new Set(items.map((i: any) => i.vendedor_id).filter(Boolean))];
   const productoIds = [...new Set(items.map((i: any) => i.producto_id).filter(Boolean))];
 
-  const [{ data: vendedores }, { data: productos }, { data: comprador }] = await Promise.all([
+  const [
+    { data: vendedores, error: vendedoresError },
+    { data: productos, error: productosError },
+    { data: comprador, error: compradorError },
+  ] = await Promise.all([
     db.from('usuarios').select('id, nombre, correo').in('id', vendedorIds as string[]),
     db.from('productos').select('id, nombre').in('id', productoIds as (string | number)[]),
     db.from('usuarios').select('nombre, correo').eq('id', usuario.id).maybeSingle(),
   ]);
+  if (vendedoresError) console.error('[Pedidos POST] Error consultando correos de vendedores:', vendedoresError.message);
+  if (productosError) console.error('[Pedidos POST] Error consultando nombres de productos para correo:', productosError.message);
+  if (compradorError) console.error('[Pedidos POST] Error consultando correo del comprador:', compradorError.message);
 
   const nombrePorProducto = new Map<string, string>(
     (productos || []).map((p: any) => [String(p.id), p.nombre] as [string, string])
@@ -298,7 +305,9 @@ async function notificarPedidosCreados(
 
     const envios: Promise<unknown>[] = [];
     if (vendedor?.correo) envios.push(enviarVendedorNuevaCompra(data, vendedor.correo));
+    else console.error('[Pedidos POST] No se envió aviso al vendedor: no hay correo en su perfil.', { pedidoId: pedido.id });
     if (compradorCorreo) envios.push(enviarCompradorPedidoCreado(data, compradorCorreo, infoPago));
+    else console.error('[Pedidos POST] No se envió confirmación al comprador: no hay correo disponible.', { pedidoId: pedido.id });
 
     await Promise.all(envios);
   }
