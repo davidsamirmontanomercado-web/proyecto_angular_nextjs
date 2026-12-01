@@ -4,7 +4,7 @@ import { AuthService } from '../../services/auth.service';
 import { NavbarComponent } from '../../shared/navbar/navbar';
 import { FooterComponent } from '../../shared/footer/footer';
 import { PerfilService, PerfilData } from '../../services/perfil.service';
-import { PedidosService, Pedido, InfoPagoTransferencia } from '../../services/pedidos.service';
+import { PedidosService, Pedido, InfoPagoTransferencia, PagoVendedor } from '../../services/pedidos.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { CommonModule } from '@angular/common';
@@ -38,6 +38,7 @@ export class PerfilComponent implements OnInit {
 
   // --- Pagos manuales ---
   infoPago = signal<InfoPagoTransferencia | null>(null);
+  cuentaNequiPedido = signal<PagoVendedor | null>(null);
   pedidosAdmin = signal<Pedido[]>([]);
   referenciaPagoComprador = '';
   referenciasOperacion: Record<number, string> = {};
@@ -144,6 +145,13 @@ export class PerfilComponent implements OnInit {
     this.pedidoDetalle.set(pedido);
     this.editandoEntrega.set(false);
     this.referenciaPagoComprador = pedido.pago_referencia || '';
+    this.cuentaNequiPedido.set(null);
+    if (pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor') {
+      this.pedidosService.getPagosVendedores([pedido.vendedor_id]).subscribe({
+        next: (res) => this.cuentaNequiPedido.set(res.data[0] || null),
+        error: () => this.cuentaNequiPedido.set(null),
+      });
+    }
     this.formEdicion = {
       ciudad: pedido.ciudad,
       municipio: pedido.municipio,
@@ -155,6 +163,7 @@ export class PerfilComponent implements OnInit {
 
   cerrarDetalle() {
     this.pedidoDetalle.set(null);
+    this.cuentaNequiPedido.set(null);
     this.editandoEntrega.set(false);
   }
 
@@ -217,6 +226,7 @@ export class PerfilComponent implements OnInit {
 
   reportarPagoPedido(id: number) {
     const referencia = this.referenciaPagoComprador.trim();
+    const pagoDirecto = this.pedidoDetalle()?.pago_destino === 'vendedor';
     if (referencia.length < 3) {
       this.toast.err('Escribe la referencia real de la transferencia.');
       return;
@@ -225,13 +235,53 @@ export class PerfilComponent implements OnInit {
     this.pagoEnProceso.set(id);
     this.pedidosService.reportarPago(id, referencia).subscribe({
       next: () => {
-        this.toast.ok('Pago reportado. El administrador verificará el ingreso en el banco.');
+        this.toast.ok(pagoDirecto
+          ? 'Pago reportado. El vendedor verificará el ingreso en su Nequi.'
+          : 'Pago reportado. El administrador verificará el ingreso en el banco.');
         this.pagoEnProceso.set(null);
         this.cerrarDetalle();
         this.cargarPedidos();
       },
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudo reportar el pago.');
+        this.pagoEnProceso.set(null);
+      }
+    });
+  }
+
+  gestionarPagoVendedor(
+    pedido: Pedido,
+    accion: 'confirmar_ingreso' | 'marcar_no_recibido' | 'registrar_devolucion'
+  ) {
+    const referencia = (this.referenciasOperacion[pedido.id] || '').trim();
+    const observacion = (this.observacionesPago[pedido.id] || '').trim();
+
+    if (accion === 'marcar_no_recibido' && observacion.length < 5) {
+      this.toast.err('Explica brevemente lo que revisaste en tu Nequi.');
+      return;
+    }
+    if (accion === 'registrar_devolucion' && referencia.length < 3) {
+      this.toast.err('Escribe la referencia de la devolución que realizaste.');
+      return;
+    }
+
+    this.pagoEnProceso.set(pedido.id);
+    this.pedidosService.gestionarPagoVendedor(pedido.id, accion, { referencia, observacion }).subscribe({
+      next: () => {
+        const mensajes = {
+          confirmar_ingreso: 'Ingreso confirmado desde el Nequi del vendedor.',
+          marcar_no_recibido: 'Se informó al comprador que el ingreso no aparece.',
+          registrar_devolucion: 'Devolución directa al comprador registrada.'
+        };
+        this.toast.ok(mensajes[accion]);
+        this.pagoEnProceso.set(null);
+        delete this.referenciasOperacion[pedido.id];
+        delete this.observacionesPago[pedido.id];
+        this.cerrarDetalle();
+        this.cargarPedidos();
+      },
+      error: (err) => {
+        this.toast.err(err.error?.error || 'No se pudo actualizar el pago.');
         this.pagoEnProceso.set(null);
       }
     });

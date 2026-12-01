@@ -13,6 +13,8 @@ export interface PerfilEmpresa {
   horario?: string;
   info_envios?: string;
   metodos_pago?: string;
+  nequi_numero?: string | null;
+  nequi_titular?: string | null;
   categoria_negocio?: string;
   url_web?: string;
   instagram?: string;

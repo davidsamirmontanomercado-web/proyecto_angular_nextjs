@@ -84,7 +84,7 @@ export async function PATCH(
     // 1. Obtener el pedido para verificar permisos y estado actual
     const { data: pedido, error: fetchErr } = await auth.db
       .from('pedidos')
-      .select('comprador_id, vendedor_id, estado, pago_estado, total, metodo_pago, ciudad, municipio, direccion, referencia_entrega')
+      .select('comprador_id, vendedor_id, estado, pago_estado, pago_destino, total, metodo_pago, ciudad, municipio, direccion, referencia_entrega')
       .eq('id', id)
       .single();
 
@@ -112,10 +112,13 @@ export async function PATCH(
           if (!['confirmado', 'cancelado'].includes(estado)) {
             return CORS.json(request, { error: 'Desde pendiente sólo puedes confirmar o rechazar el pedido.' }, 400);
           }
-          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia' && pedido.pago_estado !== 'verificado') {
-            return CORS.json(request, { error: 'El administrador debe verificar la transferencia antes de que aceptes el pedido.' }, 409);
+          if (estado === 'cancelado' && pedido.pago_destino === 'vendedor' && pedido.pago_estado === 'reportado') {
+            return CORS.json(request, { error: 'Primero revisa tu Nequi y marca si recibiste el pago antes de rechazar el pedido.' }, 409);
           }
-          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia') {
+          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia' && pedido.pago_estado !== 'verificado') {
+            return CORS.json(request, { error: 'Confirma que recibiste la transferencia antes de aceptar el pedido.' }, 409);
+          }
+          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia' && pedido.pago_destino !== 'vendedor') {
             cambios.pago_estado = 'liberacion_pendiente';
             avisoPago = 'liberacion_pendiente';
           }
@@ -145,6 +148,9 @@ export async function PATCH(
           if (pedido.pago_estado === 'verificado') {
             cambios.pago_estado = 'reembolso_pendiente';
             avisoPago = 'reembolso_pendiente';
+            } else if (pedido.pago_destino === 'vendedor' && pedido.pago_estado === 'reportado') {
+              cambios.pago_estado = 'reembolso_pendiente';
+              avisoPago = 'reembolso_pendiente';
           } else if (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado') {
             cambios.pago_estado = 'no_pagado';
             avisoPago = 'no_pagado';

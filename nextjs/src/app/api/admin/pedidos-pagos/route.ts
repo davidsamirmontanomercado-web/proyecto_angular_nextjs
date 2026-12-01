@@ -38,7 +38,7 @@ export async function PATCH(request: Request) {
     const admin = await createAdminSupabase();
     const { data: pedido, error: fetchErr } = await admin
       .from('pedidos')
-      .select('id, comprador_id, vendedor_id, estado, metodo_pago, pago_estado')
+      .select('id, comprador_id, vendedor_id, estado, metodo_pago, pago_estado, pago_destino')
       .eq('id', pedidoId)
       .maybeSingle();
 
@@ -47,6 +47,9 @@ export async function PATCH(request: Request) {
     }
     if (pedido.metodo_pago !== 'transferencia') {
       return CORS.json(request, { error: 'Este pedido no fue pagado por transferencia.' }, 400);
+    }
+    if (pedido.pago_destino === 'vendedor') {
+      return CORS.json(request, { error: 'Este pago fue transferido directamente al vendedor; el administrador no puede marcarlo como recibido ni registrar desembolsos.' }, 409);
     }
 
     let pagoEstadoEsperado = '';

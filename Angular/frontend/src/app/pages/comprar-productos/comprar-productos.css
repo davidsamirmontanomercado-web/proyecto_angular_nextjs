@@ -836,6 +836,15 @@
   border-color: rgba(245, 158, 11, 0.35);
 }
 
+.seller-transfer-title {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.transfer-note.warning { color: #a16207; }
+
 .transfer-check {
   display: flex;
   align-items: flex-start;

@@ -1,7 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { cors, requireUser, requireRole, mapErrorBD, UUID_RE } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
-import { getInfoPagoTransferencia } from '@/lib/pago';
+import type { InfoPagoTransferencia } from '@/lib/pago';
 import {
   enviarVendedorNuevaCompra,
   enviarCompradorPedidoCreado,
@@ -49,6 +49,7 @@ export async function GET(request: Request) {
     if (asAdmin) {
       q = q
         .eq('metodo_pago', 'transferencia')
+        .or('pago_destino.is.null,pago_destino.eq.plataforma')
         .in('pago_estado', ['reportado', 'liberacion_pendiente', 'reembolso_pendiente']);
     } else if (asVendedor) {
       q = q.eq('vendedor_id', userId);
@@ -86,9 +87,9 @@ export async function POST(request: Request) {
       ciudad,
       municipio,
       direccion,
-      referencia_entrega
+      referencia_entrega,
+      pago_referencias
     } = body;
-    const referenciaPago = typeof body?.pago_referencia === 'string' ? body.pago_referencia.trim() : '';
 
     if (!Array.isArray(itemsSolicitados) || !itemsSolicitados.length || itemsSolicitados.length > 50 ||
         !ciudad || !municipio || !direccion || !metodo_pago) {
@@ -96,14 +97,6 @@ export async function POST(request: Request) {
     }
     if (!['transferencia', 'contraentrega'].includes(metodo_pago)) {
       return CORS.json(request, { error: 'Método de pago no válido.' }, 400);
-    }
-    if (metodo_pago === 'transferencia') {
-      if (!getInfoPagoTransferencia()) {
-        return CORS.json(request, { error: 'La transferencia no está configurada actualmente.' }, 409);
-      }
-      if (referenciaPago.length < 3 || referenciaPago.length > 100) {
-        return CORS.json(request, { error: 'La referencia de transferencia debe tener entre 3 y 100 caracteres.' }, 400);
-      }
     }
 
     const cantidades = new Map<string, number>();
@@ -166,14 +159,63 @@ export async function POST(request: Request) {
     }, {});
 
     const admin = await createAdminSupabase();
+    const vendedorIds = Object.keys(itemsPorVendedor);
+    const cuentasPagoPorVendedor = new Map<string, InfoPagoTransferencia>();
+    const referenciasPorVendedor = new Map<string, string>();
+    if (metodo_pago === 'transferencia') {
+      if (!pago_referencias || typeof pago_referencias !== 'object' || Array.isArray(pago_referencias)) {
+        return CORS.json(request, { error: 'Debes reportar una referencia para cada vendedor.' }, 400);
+      }
+
+      const referenciasRecibidas = Object.keys(pago_referencias);
+      if (referenciasRecibidas.length !== vendedorIds.length ||
+          vendedorIds.some((id) => !referenciasRecibidas.includes(id))) {
+        return CORS.json(request, { error: 'Las referencias no coinciden con los vendedores del pedido.' }, 400);
+      }
+      for (const vendedorId of vendedorIds) {
+        const referencia = typeof pago_referencias[vendedorId] === 'string'
+          ? pago_referencias[vendedorId].trim()
+          : '';
+        if (referencia.length < 3 || referencia.length > 100) {
+          return CORS.json(request, { error: 'Cada referencia debe tener entre 3 y 100 caracteres.' }, 400);
+        }
+        referenciasPorVendedor.set(vendedorId, referencia);
+      }
+
+      const { data: cuentas, error: cuentasError } = await admin
+        .from('perfiles_empresariales')
+        .select('usuario_id, nequi_numero, nequi_titular')
+        .in('usuario_id', vendedorIds);
+      if (cuentasError) {
+        const mapped = mapErrorBD(cuentasError);
+        return CORS.json(request, { error: mapped?.mensaje || 'No se pudieron validar los Nequi de los vendedores.' }, mapped?.status || 500);
+      }
+
+      for (const vendedorId of vendedorIds) {
+        const cuenta = (cuentas || []).find((item: any) => String(item.usuario_id) === vendedorId);
+        const nequi = typeof cuenta?.nequi_numero === 'string' ? cuenta.nequi_numero.trim() : '';
+        const titular = typeof cuenta?.nequi_titular === 'string' ? cuenta.nequi_titular.trim() : '';
+        if (!nequi || !titular) {
+          return CORS.json(request, { error: 'Un vendedor no tiene su Nequi configurado. Elige contra entrega o contacta al vendedor.' }, 409);
+        }
+        cuentasPagoPorVendedor.set(vendedorId, {
+          banco: '',
+          tipoCuenta: '',
+          numeroCuenta: '',
+          titular,
+          nequi,
+        });
+      }
+    }
+
     const pedidosCreados = [];
 
     for (const vendedorId in itemsPorVendedor) {
       const vendedorItems = itemsPorVendedor[vendedorId];
       const total = vendedorItems.reduce((sum: number, item: any) => sum + (item.precio_unitario * item.cantidad), 0);
 
-      // "reportado" sólo registra la referencia que envió el comprador;
-      // el administrador aún debe verificar el ingreso real en el banco.
+      // El comprador reporta una referencia; el vendedor verifica el ingreso
+      // directamente en el Nequi asociado a este pedido.
       const transferenciaReportada = metodo_pago === 'transferencia';
       const { data: pedido, error: pedidoErr } = await admin
         .from('pedidos')
@@ -183,7 +225,8 @@ export async function POST(request: Request) {
           total,
           estado: 'pendiente',
           pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
-          pago_referencia: transferenciaReportada ? referenciaPago : null,
+          pago_destino: transferenciaReportada ? 'vendedor' : null,
+          pago_referencia: transferenciaReportada ? referenciasPorVendedor.get(vendedorId) : null,
           pago_actualizado_at: transferenciaReportada ? new Date().toISOString() : null,
           metodo_pago,
           ciudad,
@@ -216,16 +259,15 @@ export async function POST(request: Request) {
     // 3. Notificar por correo (vendedor + comprador). No debe romper la creación
     //    del pedido si el proveedor de correo falla.
     try {
-      await notificarPedidosCreados(admin, auth.usuario, pedidosCreados, items);
+      await notificarPedidosCreados(admin, auth.usuario, pedidosCreados, items, cuentasPagoPorVendedor);
     } catch (mailErr) {
       console.error('[Pedidos POST] No se pudieron enviar los correos del pedido:', mailErr);
     }
 
     return CORS.json(request, {
       data: pedidosCreados,
-      pago: getInfoPagoTransferencia(),
       message: metodo_pago === 'transferencia'
-        ? 'Pedido(s) recibido(s). La transferencia quedó reportada y pendiente de verificación manual.'
+        ? 'Pedido(s) recibido(s). Cada vendedor verificará el ingreso directamente en su Nequi.'
         : 'Pedido(s) realizado(s) con éxito.'
     }, 201);
 
@@ -244,7 +286,8 @@ async function notificarPedidosCreados(
   db: SupabaseClient,
   usuario: User,
   pedidosCreados: any[],
-  items: any[]
+  items: any[],
+  cuentasPagoPorVendedor: Map<string, InfoPagoTransferencia>
 ): Promise<void> {
   if (!pedidosCreados.length) return;
 
@@ -273,8 +316,6 @@ async function notificarPedidosCreados(
 
   const compradorNombre = comprador?.nombre || usuario.user_metadata?.nombre || 'Cliente';
   const compradorCorreo = comprador?.correo || usuario.email || '';
-  const infoPago = getInfoPagoTransferencia();
-
   for (const pedido of pedidosCreados) {
     const itemsPedido = items.filter((i: any) => String(i.vendedor_id) === String(pedido.vendedor_id));
 
@@ -306,7 +347,9 @@ async function notificarPedidosCreados(
     const envios: Promise<unknown>[] = [];
     if (vendedor?.correo) envios.push(enviarVendedorNuevaCompra(data, vendedor.correo));
     else console.error('[Pedidos POST] No se envió aviso al vendedor: no hay correo en su perfil.', { pedidoId: pedido.id });
-    if (compradorCorreo) envios.push(enviarCompradorPedidoCreado(data, compradorCorreo, infoPago));
+    if (compradorCorreo) {
+      envios.push(enviarCompradorPedidoCreado(data, compradorCorreo, cuentasPagoPorVendedor.get(String(pedido.vendedor_id)) || null));
+    }
     else console.error('[Pedidos POST] No se envió confirmación al comprador: no hay correo disponible.', { pedidoId: pedido.id });
 
     await Promise.all(envios);

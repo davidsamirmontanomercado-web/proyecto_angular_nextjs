@@ -732,6 +732,22 @@ input:checked + .slider:before { transform: translateX(22px); }
   box-shadow: 0 10px 20px rgba(239, 68, 68, 0.2);
 }
 
+.payment-account-settings {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  background: var(--bg-soft);
+}
+
+.payment-account-settings h4 { margin: 0 0 6px; }
+.payment-account-settings p {
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* ============ SESSIONS PREMIUM ============ */
 .session-item {
   background: white;

@@ -407,14 +407,14 @@
           <div class="admin-payments-head">
             <div>
               <span class="system-tag">OPERACIÓN MANUAL</span>
-              <h3>Pagos por transferencia</h3>
-              <p>Verifica el ingreso en el banco. Registra una devolución o un desembolso solo después de hacerlo realmente.</p>
+                <h3>Pagos históricos recibidos por LiveMarket</h3>
+                <p>Esta bandeja es solo para transferencias anteriores enviadas a la cuenta central. Los pagos directos se verifican desde la cuenta Nequi de cada vendedor.</p>
             </div>
             <button type="button" class="btn btn-ghost" (click)="cargarPedidosAdmin()">Actualizar</button>
           </div>
 
           @if (!pedidosAdmin().length) {
-            <div class="admin-payments-empty">No hay pedidos por transferencia para revisar.</div>
+            <div class="admin-payments-empty">No hay pagos antiguos de la cuenta central pendientes de revisión.</div>
           } @else {
             <div class="admin-payments-list">
               @for (pedido of pedidosAdmin(); track pedido.id) {
@@ -633,7 +633,23 @@
             </div>
 
             @if (pedido.metodo_pago === 'transferencia' && !esVistaVendedor && pedido.pago_estado !== 'liberado' && pedido.pago_estado !== 'reembolsado') {
-              @if (infoPago(); as pago) {
+              @if (pedido.pago_destino === 'vendedor') {
+                @if (cuentaNequiPedido(); as cuenta) {
+                  <div class="transfer-box mt-4">
+                    <span class="transfer-title">Nequi del vendedor</span>
+                    <div class="transfer-rows">
+                      <div class="transfer-row">
+                        <span>Número</span>
+                        <strong class="copyable">
+                          {{ cuenta.nequi_numero }}
+                          <button type="button" class="btn-copy" (click)="copiar(cuenta.nequi_numero)" title="Copiar">📋</button>
+                        </strong>
+                      </div>
+                      <div class="transfer-row"><span>Titular</span><strong>{{ cuenta.nequi_titular }}</strong></div>
+                    </div>
+                  </div>
+                }
+              } @else if (infoPago(); as pago) {
                 <div class="transfer-box mt-4">
                   <span class="transfer-title">Cuenta para la transferencia</span>
                   <div class="transfer-rows">
@@ -680,6 +696,32 @@
             @if (pedido.pago_observacion) {
               <p class="payment-observation">{{ pedido.pago_observacion }}</p>
             }
+            @if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor' &&
+                 pedido.pago_estado === 'reportado') {
+              <div class="payment-report-form">
+                <p>Revisa los movimientos de tu Nequi y la referencia que reportó el comprador antes de decidir.</p>
+                <strong>Referencia: {{ pedido.pago_referencia }}</strong>
+                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPagoVendedor(pedido, 'confirmar_ingreso')">Confirmo que recibí el pago</button>
+                <input type="text" [(ngModel)]="observacionesPago[pedido.id]"
+                  placeholder="Qué revisaste en Nequi (si no aparece)">
+                <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPagoVendedor(pedido, 'marcar_no_recibido')">No aparece en mi Nequi</button>
+              </div>
+            } @else if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor' &&
+                       pedido.pago_estado === 'reembolso_pendiente') {
+              <div class="payment-report-form">
+                <p>El comprador debe recibir la devolución desde tu Nequi. Si confirmas que el dinero nunca llegó, indícalo abajo.</p>
+                <input type="text" [(ngModel)]="referenciasOperacion[pedido.id]"
+                  placeholder="Referencia de la devolución realizada">
+                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPagoVendedor(pedido, 'registrar_devolucion')">Registrar devolución enviada</button>
+                <input type="text" [(ngModel)]="observacionesPago[pedido.id]"
+                  placeholder="Motivo si el ingreso no aparece en Nequi">
+                <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPagoVendedor(pedido, 'marcar_no_recibido')">No recibí el pago</button>
+              </div>
+            }
             @if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
                 (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado')) {
               <div class="payment-report-form">
@@ -692,13 +734,21 @@
                 </button>
               </div>
             } @else if (pedido.pago_estado === 'reportado') {
-              <p class="payment-waiting">El pago fue reportado. Está pendiente de verificación manual del administrador.</p>
+              <p class="payment-waiting">
+                {{ pedido.pago_destino === 'vendedor'
+                  ? 'El pago fue reportado. El vendedor debe verificar el ingreso en su Nequi.'
+                  : 'El pago fue reportado. Está pendiente de verificación manual del administrador.' }}
+              </p>
             } @else if (pedido.pago_estado === 'liberacion_pendiente') {
               <p class="payment-waiting">El vendedor aceptó. El administrador debe realizar manualmente el desembolso.</p>
             } @else if (pedido.pago_estado === 'reembolso_pendiente') {
-              <p class="payment-waiting">La devolución está pendiente de realizarse manualmente desde el banco.</p>
+              <p class="payment-waiting">
+                {{ pedido.pago_destino === 'vendedor'
+                  ? 'La devolución está pendiente de que el vendedor transfiera el dinero al comprador.'
+                  : 'La devolución está pendiente de realizarse manualmente desde el banco.' }}
+              </p>
             } @else if (pedido.pago_estado === 'verificado') {
-              <p class="payment-waiting">El pago fue verificado. El vendedor puede aceptar o rechazar el pedido.</p>
+              <p class="payment-waiting">El vendedor confirmó el ingreso. Puede aceptar o rechazar el pedido.</p>
             }
           </div>
 
@@ -728,11 +778,15 @@
           } @else {
             @if (esVistaVendedor) {
               @if (pedido.estado === 'pendiente') {
-                <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
-                @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
-                  <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+                @if (pedido.pago_destino === 'vendedor' && pedido.pago_estado === 'reportado') {
+                  <span class="payment-waiting">Verifica tu Nequi arriba antes de aceptar o rechazar el pedido.</span>
                 } @else {
-                  <span class="payment-waiting">Esperando verificación del pago</span>
+                  <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
+                  @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
+                    <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+                  } @else {
+                    <span class="payment-waiting">Esperando que confirmes el ingreso desde tu Nequi</span>
+                  }
                 }
               } @else if (pedido.estado === 'confirmado') {
                 <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>

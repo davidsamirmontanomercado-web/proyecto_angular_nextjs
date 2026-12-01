@@ -21,6 +21,7 @@ export interface Pedido {
   total: number;
   estado: 'pendiente' | 'confirmado' | 'enviado' | 'entregado' | 'cancelado';
   pago_estado?: PagoEstado;
+  pago_destino?: 'plataforma' | 'vendedor' | null;
   pago_referencia?: string | null;
   pago_operacion_referencia?: string | null;
   pago_observacion?: string | null;
@@ -46,6 +47,14 @@ export interface InfoPagoTransferencia {
   daviplata?: string;
 }
 
+export interface PagoVendedor {
+  vendedor_id: string;
+  vendedor_nombre: string;
+  nequi_numero: string | null;
+  nequi_titular: string | null;
+  configurado: boolean;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -58,8 +67,14 @@ export class PedidosService {
     return this.http.get<{ data: Pedido[] }>(this.apiUrl, { params: { rol } });
   }
 
-  crearPedido(datos: any): Observable<{ data: Pedido[]; pago: InfoPagoTransferencia | null; message: string }> {
-    return this.http.post<{ data: Pedido[]; pago: InfoPagoTransferencia | null; message: string }>(this.apiUrl, datos);
+  crearPedido(datos: any): Observable<{ data: Pedido[]; message: string }> {
+    return this.http.post<{ data: Pedido[]; message: string }>(this.apiUrl, datos);
+  }
+
+  getPagosVendedores(vendedorIds: string[]): Observable<{ data: PagoVendedor[] }> {
+    return this.http.post<{ data: PagoVendedor[] }>(`${this.apiUrl}/pagos-vendedores`, {
+      vendedor_ids: vendedorIds,
+    });
   }
 
   actualizarEstado(id: number, estado: string): Observable<any> {
@@ -68,6 +83,14 @@ export class PedidosService {
 
   reportarPago(id: number, referencia: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${id}/pago`, { referencia });
+  }
+
+  gestionarPagoVendedor(
+    id: number,
+    accion: 'confirmar_ingreso' | 'marcar_no_recibido' | 'registrar_devolucion',
+    datos: { referencia?: string; observacion?: string } = {}
+  ): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/${id}/pago`, { accion, ...datos });
   }
 
   gestionarPagoManual(

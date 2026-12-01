@@ -136,6 +136,11 @@ export async function PATCH(request: Request) {
     // 2. Actualizar perfil empresarial si es vendedor
     if (rol === 'vendedor' && body.perfilEmpresa) {
       const { perfilEmpresa } = body;
+      const nequiNumero = typeof perfilEmpresa.nequi_numero === 'string' ? perfilEmpresa.nequi_numero.trim() : '';
+      const nequiTitular = typeof perfilEmpresa.nequi_titular === 'string' ? perfilEmpresa.nequi_titular.trim() : '';
+      if ((!!nequiNumero !== !!nequiTitular) || nequiNumero.length > 20 || nequiTitular.length > 120) {
+        return CORS.json(request, { error: 'Completa el número y el titular de Nequi. Revisa que no excedan el límite permitido.' }, 400);
+      }
       
       const { error: empError } = await auth.db
         .from('perfiles_empresariales')
@@ -153,7 +158,8 @@ export async function PATCH(request: Request) {
           url_web: perfilEmpresa.url_web,
           instagram: perfilEmpresa.instagram,
           facebook: perfilEmpresa.facebook,
-          
+          nequi_numero: nequiNumero || null,
+          nequi_titular: nequiTitular || null,
         });
 
       if (empError) {

@@ -176,8 +176,8 @@ function bloqueTransferencia(info: InfoPagoTransferencia): string {
     <h3 style="margin:0 0 8px;color:#1e3a8a;font-size:14px;">Datos para tu transferencia</h3>
     <table style="width:100%;border-collapse:collapse;">${filas}</table>
     <p style="margin:12px 0 0;color:#1e3a8a;font-size:12px;">
-      La referencia informada quedó asociada al pedido. El administrador verificará el ingreso
-      en la cuenta bancaria; este correo no confirma que el dinero haya sido recibido.
+      La referencia informada quedó asociada al pedido. El vendedor debe verificar el ingreso
+      directamente en su Nequi; este correo no confirma que el dinero haya sido recibido.
     </p>
   </div>`;
 }
@@ -188,7 +188,7 @@ function bloqueTransferencia(info: InfoPagoTransferencia): string {
 export function enviarVendedorNuevaCompra(data: PedidoEmailData, correo: string): Promise<MailSendResult> {
   const html = plantilla(
     '¡Alguien quiere comprar tus productos!',
-    `Hola <strong>${esc(data.vendedorNombre)}</strong>, tienes un nuevo pedido de <strong>${esc(data.compradorNombre)}</strong>. Si el pago es por transferencia, espera a que el administrador confirme el ingreso antes de aceptar.`,
+    `Hola <strong>${esc(data.vendedorNombre)}</strong>, tienes un nuevo pedido de <strong>${esc(data.compradorNombre)}</strong>. Si pagó por Nequi, verifica el ingreso en tu propia cuenta antes de aceptar el pedido.`,
     bloqueDetalle(data),
     { texto: 'Acepta o rechaza el pedido desde tu perfil' }
   );
@@ -198,7 +198,7 @@ export function enviarVendedorNuevaCompra(data: PedidoEmailData, correo: string)
     toName: data.vendedorNombre,
     subject: `🛒 Nuevo pedido #${data.pedidoId}: alguien quiere comprar tus productos`,
     html,
-    text: `Nuevo pedido #${data.pedidoId} de ${data.compradorNombre}. Total: ${formatearMoneda(data.total)}. Si el pago es por transferencia, espera la verificación del administrador antes de aceptarlo.`,
+    text: `Nuevo pedido #${data.pedidoId} de ${data.compradorNombre}. Total: ${formatearMoneda(data.total)}. Si pagó por Nequi, verifica el ingreso en tu propia cuenta antes de aceptar.`,
   });
 }
 
@@ -213,7 +213,7 @@ export function enviarCompradorPedidoCreado(
   const esTransferencia = data.metodoPago === 'transferencia';
   const bloquePago = esTransferencia && infoPago ? bloqueTransferencia(infoPago) : '';
   const intro = esTransferencia
-    ? `Hola <strong>${esc(data.compradorNombre)}</strong>, recibimos tu pedido y la referencia de transferencia. El pago quedó reportado, pendiente de verificación manual en la cuenta bancaria.`
+    ? `Hola <strong>${esc(data.compradorNombre)}</strong>, recibimos tu pedido y la referencia de transferencia. El vendedor verificará manualmente el ingreso en su Nequi.`
     : `Hola <strong>${esc(data.compradorNombre)}</strong>, tu pedido quedó registrado. Te avisaremos sobre cada cambio del rastreo.`;
 
   const html = plantilla(
@@ -229,7 +229,7 @@ export function enviarCompradorPedidoCreado(
     subject: `Pedido #${data.pedidoId} recibido - LiveMarket`,
     html,
     text: esTransferencia
-      ? `Recibimos tu pedido #${data.pedidoId} y la referencia de transferencia. El pago quedó reportado, pendiente de verificación manual. Total: ${formatearMoneda(data.total)}.`
+      ? `Recibimos tu pedido #${data.pedidoId} y la referencia de transferencia. El vendedor verificará el ingreso en su Nequi. Total: ${formatearMoneda(data.total)}.`
       : `Recibimos tu pedido #${data.pedidoId}. Total: ${formatearMoneda(data.total)}. Estado: ${etiquetaEstado(data.estado)}.`,
   });
 }
@@ -272,11 +272,11 @@ export function enviarAvisoPagoManual(
   const mensajes: Record<EstadoAvisoPagoManual, { titulo: string; detalle: string }> = {
     reportado: {
       titulo: 'Transferencia reportada',
-      detalle: 'El comprador informó una transferencia. El ingreso todavía debe ser verificado por el administrador en la cuenta bancaria.'
+      detalle: 'El comprador informó una transferencia. El vendedor debe verificar el ingreso directamente en su Nequi.'
     },
     verificado: {
       titulo: 'Pago verificado',
-      detalle: 'El administrador confirmó manualmente el ingreso del pago. El vendedor ya puede aceptar o rechazar el pedido.'
+      detalle: 'El vendedor confirmó manualmente que recibió el pago en su Nequi. Ya puede aceptar o rechazar el pedido.'
     },
     liberacion_pendiente: {
       titulo: 'Desembolso pendiente',
@@ -284,7 +284,7 @@ export function enviarAvisoPagoManual(
     },
     reembolso_pendiente: {
       titulo: 'Devolución pendiente',
-      detalle: 'El pedido fue cancelado después de verificar el ingreso. El administrador debe realizar manualmente la devolución y registrar su referencia.'
+      detalle: 'El pedido fue cancelado después de recibir el pago directamente el vendedor. El vendedor debe realizar la devolución desde su Nequi y registrar su referencia.'
     },
     liberado: {
       titulo: 'Desembolso registrado',
@@ -296,7 +296,7 @@ export function enviarAvisoPagoManual(
     },
     no_pagado: {
       titulo: 'No se confirmó el pago',
-      detalle: 'El administrador no encontró el ingreso reportado. Si ya realizaste la transferencia, comunícate con soporte antes de volver a pagar.'
+      detalle: 'El vendedor no encontró el ingreso reportado en su Nequi. Si ya realizaste la transferencia, comunícate con el vendedor antes de volver a pagar.'
     }
   };
   const aviso = mensajes[estado];

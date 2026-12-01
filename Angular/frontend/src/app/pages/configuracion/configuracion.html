@@ -122,6 +122,21 @@
               </div>
             </div>
 
+            <div class="payment-account-settings">
+              <h4>Nequi para recibir pedidos</h4>
+              <p>El comprador transferirá directamente al Nequi de tu negocio. Confirma el ingreso desde tu propia cuenta antes de aceptar el pedido.</p>
+              <div class="grid-2">
+                <div class="input-group">
+                  <label>Número de Nequi</label>
+                  <input type="tel" inputmode="numeric" maxlength="20" [(ngModel)]="empresa.nequi_numero" name="nequi_numero" placeholder="3001234567">
+                </div>
+                <div class="input-group">
+                  <label>Titular del Nequi</label>
+                  <input type="text" maxlength="120" [(ngModel)]="empresa.nequi_titular" name="nequi_titular" placeholder="Nombre del titular">
+                </div>
+              </div>
+            </div>
+
             <div class="panel-divider"></div>
             <h4>Redes Sociales</h4>
 
