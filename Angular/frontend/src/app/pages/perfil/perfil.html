@@ -130,6 +130,7 @@
                 <strong>84</strong>
               </div>
             </div>
+
           </div>
         </div>
 
@@ -197,13 +198,20 @@
 
                 <div class="order-footer">
                   <div class="order-total">
-                    <label>Total a recibir</label>
+                    <label>Total del pedido</label>
                     <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
+                    <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">
+                      {{ etiquetaPago(pedido.pago_estado) }}
+                    </span>
                   </div>
                   
                   <div class="order-actions">
                     @if (pedido.estado === 'pendiente') {
-                      <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar</button>
+                      @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
+                        <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar</button>
+                      } @else {
+                        <span class="payment-waiting">Esperando verificación del pago</span>
+                      }
                       <button class="btn-sm btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
                     } @else if (pedido.estado === 'confirmado') {
                       <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar Enviado</button>
@@ -305,6 +313,11 @@
                       <span>{{ pedido.items?.length }} productos de 🏪 {{ pedido.vendedor?.nombre }}</span>
                       <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
                     </div>
+                    <div class="order-pay-line">
+                      <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">
+                        {{ etiquetaPago(pedido.pago_estado) }}
+                      </span>
+                    </div>
                     <div class="buyer-order-actions">
                       <button class="btn-sm btn-ghost" (click)="abrirDetalle(pedido)">Detalle</button>
                       @if (pedido.estado === 'pendiente') {
@@ -389,6 +402,80 @@
             <div class="m-lab">Streams Activos</div>
           </div>
         </div>
+
+        <section class="panel admin-payments-panel mt-10">
+          <div class="admin-payments-head">
+            <div>
+              <span class="system-tag">OPERACIÓN MANUAL</span>
+              <h3>Pagos por transferencia</h3>
+              <p>Verifica el ingreso en el banco. Registra una devolución o un desembolso solo después de hacerlo realmente.</p>
+            </div>
+            <button type="button" class="btn btn-ghost" (click)="cargarPedidosAdmin()">Actualizar</button>
+          </div>
+
+          @if (!pedidosAdmin().length) {
+            <div class="admin-payments-empty">No hay pedidos por transferencia para revisar.</div>
+          } @else {
+            <div class="admin-payments-list">
+              @for (pedido of pedidosAdmin(); track pedido.id) {
+                <article class="admin-payment-card">
+                  <div class="admin-payment-card-head">
+                    <div>
+                      <strong>Pedido #{{ pedido.id }}</strong>
+                      <span>{{ pedido.created_at | date:'short' }}</span>
+                    </div>
+                    <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">
+                      {{ etiquetaPago(pedido.pago_estado) }}
+                    </span>
+                  </div>
+                  <div class="admin-payment-meta">
+                    <span><b>Comprador:</b> {{ pedido.comprador?.nombre }} · {{ pedido.comprador?.correo }}</span>
+                    <span><b>Vendedor:</b> {{ pedido.vendedor?.nombre }} · {{ pedido.vendedor?.correo }}</span>
+                    <span><b>Total:</b> {{ pedido.total | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+                    <span><b>Pedido:</b> {{ etiquetaEstado(pedido.estado) }}</span>
+                    @if (pedido.pago_referencia) {
+                      <span><b>Referencia reportada:</b> {{ pedido.pago_referencia }}</span>
+                    }
+                    @if (pedido.pago_operacion_referencia) {
+                      <span><b>Referencia de salida:</b> {{ pedido.pago_operacion_referencia }}</span>
+                    }
+                    @if (pedido.pago_observacion) {
+                      <span class="admin-payment-note"><b>Observación:</b> {{ pedido.pago_observacion }}</span>
+                    }
+                  </div>
+
+                  @if (pedido.pago_estado === 'reportado') {
+                    <div class="admin-payment-actions">
+                      <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                        (click)="gestionarPagoAdmin(pedido, 'verificar_pago')">Confirmé el ingreso en el banco</button>
+                      <input type="text" [(ngModel)]="observacionesPago[pedido.id]" placeholder="Motivo si no aparece el ingreso">
+                      <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
+                        (click)="gestionarPagoAdmin(pedido, 'rechazar_reporte')">No encontré el pago</button>
+                    </div>
+                  } @else if (pedido.pago_estado === 'liberacion_pendiente' || pedido.pago_estado === 'reembolso_pendiente') {
+                    <div class="admin-payment-actions">
+                      <p>
+                        @if (pedido.pago_estado === 'liberacion_pendiente') {
+                          Realiza la transferencia al vendedor desde el banco y luego registra el número de operación.
+                        } @else {
+                          Realiza la devolución al comprador desde el banco y luego registra el número de operación.
+                        }
+                      </p>
+                      <input type="text" [(ngModel)]="referenciasOperacion[pedido.id]" placeholder="Referencia bancaria de la transferencia realizada">
+                      @if (pedido.pago_estado === 'liberacion_pendiente') {
+                        <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                          (click)="gestionarPagoAdmin(pedido, 'registrar_desembolso')">Registrar desembolso realizado</button>
+                      } @else {
+                        <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                          (click)="gestionarPagoAdmin(pedido, 'registrar_devolucion')">Registrar devolución realizada</button>
+                      }
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
+        </section>
 
         <div class="admin-management-grid mt-10">
           <div class="panel admin-tools-panel">
@@ -519,6 +606,103 @@
           </div>
 
           <div class="detail-section">
+            <h4>Pago</h4>
+            <div class="detail-list">
+              <div class="detail-row">
+                <span>💳 Método</span>
+                <strong>{{ pedido.metodo_pago }}</strong>
+              </div>
+              <div class="detail-row">
+                <span>🔐 Estado del pago</span>
+                <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">
+                  {{ etiquetaPago(pedido.pago_estado) }}
+                </span>
+              </div>
+              @if (pedido.pago_referencia) {
+                <div class="detail-row">
+                  <span>📝 Referencia</span>
+                  <strong>{{ pedido.pago_referencia }}</strong>
+                </div>
+              }
+              @if (pedido.pago_operacion_referencia) {
+                <div class="detail-row">
+                  <span>🏦 Referencia de salida</span>
+                  <strong>{{ pedido.pago_operacion_referencia }}</strong>
+                </div>
+              }
+            </div>
+
+            @if (pedido.metodo_pago === 'transferencia' && !esVistaVendedor && pedido.pago_estado !== 'liberado' && pedido.pago_estado !== 'reembolsado') {
+              @if (infoPago(); as pago) {
+                <div class="transfer-box mt-4">
+                  <span class="transfer-title">Cuenta para la transferencia</span>
+                  <div class="transfer-rows">
+                    @if (pago.banco) {
+                      <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
+                    }
+                    @if (pago.tipoCuenta) {
+                      <div class="transfer-row"><span>Tipo</span><strong>{{ pago.tipoCuenta }}</strong></div>
+                    }
+                    @if (pago.numeroCuenta) {
+                      <div class="transfer-row">
+                        <span>Número</span>
+                        <strong class="copyable">
+                          {{ pago.numeroCuenta }}
+                          <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar">📋</button>
+                        </strong>
+                      </div>
+                    }
+                    @if (pago.titular) {
+                      <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
+                    }
+                    @if (pago.nequi) {
+                      <div class="transfer-row">
+                        <span>Nequi</span>
+                        <strong class="copyable">
+                          {{ pago.nequi }}
+                          <button type="button" class="btn-copy" (click)="copiar(pago.nequi)" title="Copiar">📋</button>
+                        </strong>
+                      </div>
+                    }
+                    @if (pago.daviplata) {
+                      <div class="transfer-row">
+                        <span>Daviplata</span>
+                        <strong class="copyable">
+                          {{ pago.daviplata }}
+                          <button type="button" class="btn-copy" (click)="copiar(pago.daviplata)" title="Copiar">📋</button>
+                        </strong>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            }
+            @if (pedido.pago_observacion) {
+              <p class="payment-observation">{{ pedido.pago_observacion }}</p>
+            }
+            @if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
+                (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado')) {
+              <div class="payment-report-form">
+                <label for="payment-reference">Referencia real de la transferencia</label>
+                <input id="payment-reference" type="text" [(ngModel)]="referenciaPagoComprador"
+                  placeholder="Número de operación del banco o comprobante">
+                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="reportarPagoPedido(pedido.id)">
+                  {{ pagoEnProceso() === pedido.id ? 'Enviando…' : 'Ya transferí · Reportar pago' }}
+                </button>
+              </div>
+            } @else if (pedido.pago_estado === 'reportado') {
+              <p class="payment-waiting">El pago fue reportado. Está pendiente de verificación manual del administrador.</p>
+            } @else if (pedido.pago_estado === 'liberacion_pendiente') {
+              <p class="payment-waiting">El vendedor aceptó. El administrador debe realizar manualmente el desembolso.</p>
+            } @else if (pedido.pago_estado === 'reembolso_pendiente') {
+              <p class="payment-waiting">La devolución está pendiente de realizarse manualmente desde el banco.</p>
+            } @else if (pedido.pago_estado === 'verificado') {
+              <p class="payment-waiting">El pago fue verificado. El vendedor puede aceptar o rechazar el pedido.</p>
+            }
+          </div>
+
+          <div class="detail-section">
             <h4>Productos ({{ pedido.items?.length }})</h4>
             <div class="detail-items">
               @for (item of pedido.items; track item.id) {
@@ -545,7 +729,11 @@
             @if (esVistaVendedor) {
               @if (pedido.estado === 'pendiente') {
                 <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
-                <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+                @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
+                  <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+                } @else {
+                  <span class="payment-waiting">Esperando verificación del pago</span>
+                }
               } @else if (pedido.estado === 'confirmado') {
                 <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>
               } @else if (pedido.estado === 'enviado') {

@@ -6,7 +6,7 @@ import { FooterComponent } from '../../shared/footer/footer';
 import { AuthService } from '../../services/auth.service';
 import { ProductosService, Producto } from '../../services/productos.service';
 import { CategoriasService, Categoria } from '../../services/categorias.service';
-import { PedidosService } from '../../services/pedidos.service';
+import { PedidosService, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ToastService } from '../../services/toast.service';
 import { Router } from '@angular/router';
 
@@ -44,8 +44,18 @@ export class ComprarProductosComponent implements OnInit {
   enviandoPedido = signal(false);
   mostrarCheckout = signal(false);
   // Paso del checkout: primero se capturan/confirman los datos, luego se revisa
-  // todo antes de enviar el pedido a la(s) empresa(s).
-  pasoCheckout = signal<'datos' | 'revision'>('datos');
+  // todo antes de enviar el pedido a la(s) empresa(s) y, por último, se muestran
+  // las instrucciones de pago (transferencia) con el pedido ya creado.
+  pasoCheckout = signal<'datos' | 'revision' | 'pago'>('datos');
+
+  // Datos de la cuenta receptora de la plataforma para pagar por transferencia.
+  infoPago = signal<InfoPagoTransferencia | null>(null);
+  cargandoPago = signal(false);
+  pagoConfigurado = signal(false);
+  // Cantidad de pedidos (empresas) creados en el último checkout.
+  pedidosCreados = signal(0);
+  // Total del último pedido creado (el carrito se vacía tras enviar).
+  totalPedido = signal(0);
   
   // Filtros avanzados
   filtros = {
@@ -204,11 +214,26 @@ export class ComprarProductosComponent implements OnInit {
     }
     this.pasoCheckout.set('datos');
     this.mostrarCheckout.set(true);
+    this.cargarInfoPago();
   }
 
   cerrarCheckout() {
     this.mostrarCheckout.set(false);
     this.pasoCheckout.set('datos');
+  }
+
+  /** Carga (una sola vez) los datos de la cuenta para pagar por transferencia. */
+  cargarInfoPago() {
+    if (this.infoPago() || this.cargandoPago()) return;
+    this.cargandoPago.set(true);
+    this.pedidosService.getPagoConfig().subscribe({
+      next: (res) => {
+        this.infoPago.set(res.data);
+        this.pagoConfigurado.set(res.configurado);
+        this.cargandoPago.set(false);
+      },
+      error: () => this.cargandoPago.set(false)
+    });
   }
 
   /** Valida los datos de entrega/pago y pasa al resumen de confirmación. */
@@ -220,6 +245,16 @@ export class ComprarProductosComponent implements OnInit {
     if (!this.formEntrega.metodo_pago) {
       this.toast.err('Selecciona un método de pago.');
       return;
+    }
+    if (this.formEntrega.metodo_pago === 'transferencia') {
+      if (this.cargandoPago()) {
+        this.toast.info('Espera a que carguen los datos de la cuenta receptora.');
+        return;
+      }
+      if (!this.pagoConfigurado()) {
+        this.toast.err('La tienda aún no tiene una cuenta configurada para recibir transferencias.');
+        return;
+      }
     }
     this.guardarEntrega();
     this.pasoCheckout.set('revision');
@@ -244,6 +279,7 @@ export class ComprarProductosComponent implements OnInit {
     }
 
     this.enviandoPedido.set(true);
+    this.totalPedido.set(this.total);
 
     const pedidoData = {
       ...this.formEntrega,
@@ -256,16 +292,21 @@ export class ComprarProductosComponent implements OnInit {
     };
 
     this.pedidosService.crearPedido(pedidoData).subscribe({
-      next: () => {
-        const empresas = this.carritoPorEmpresa.length;
+      next: (res) => {
+        const empresas = res.data?.length ?? this.carritoPorEmpresa.length;
+        this.pedidosCreados.set(empresas);
+        if (res.pago) {
+          this.infoPago.set(res.pago);
+          this.pagoConfigurado.set(true);
+        }
         this.toast.ok(empresas > 1
           ? `¡Pedido enviado a ${empresas} empresas con éxito!`
           : '¡Pedido enviado a la empresa con éxito!');
         this.carrito.set([]);
         this.save();
-        this.cerrarCheckout();
         this.enviandoPedido.set(false);
-        this.router.navigate(['/perfil']);
+        // Se conserva el modal abierto mostrando las instrucciones de pago.
+        this.pasoCheckout.set('pago');
       },
       error: (err) => {
         console.error('Error al crear pedido:', err);
@@ -273,6 +314,21 @@ export class ComprarProductosComponent implements OnInit {
         this.enviandoPedido.set(false);
       }
     });
+  }
+
+  /** Cierra el checkout tras confirmar el pago y lleva al historial de pedidos. */
+  irAMisPedidos() {
+    this.cerrarCheckout();
+    this.router.navigate(['/perfil']);
+  }
+
+  /** Copia un dato (número de cuenta, Nequi...) al portapapeles. */
+  copiar(valor: string) {
+    if (!valor) return;
+    const listo = () => this.toast.ok('Copiado al portapapeles');
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(valor).then(listo).catch(() => {});
+    }
   }
 
   actualizarCantidad(index: number, delta: number) {

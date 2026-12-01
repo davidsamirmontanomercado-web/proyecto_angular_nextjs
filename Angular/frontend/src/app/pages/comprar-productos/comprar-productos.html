@@ -206,17 +206,25 @@
     <div class="modal-backdrop fade-in" (click)="cerrarCheckout()">
       <div class="modal-content-pro glass-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h2>{{ pasoCheckout() === 'datos' ? 'Datos de Entrega' : 'Confirmar Pedido' }}</h2>
+          <h2>
+            @if (pasoCheckout() === 'datos') { Datos de Entrega }
+            @else if (pasoCheckout() === 'revision') { Confirmar Pedido }
+            @else { Pago del Pedido }
+          </h2>
           <button class="btn-close" (click)="cerrarCheckout()">×</button>
         </div>
 
         <div class="checkout-steps">
-          <div class="step" [class.active]="pasoCheckout() === 'datos'" [class.done]="pasoCheckout() === 'revision'">
+          <div class="step" [class.active]="pasoCheckout() === 'datos'" [class.done]="pasoCheckout() !== 'datos'">
             <span class="step-dot">1</span> Entrega y pago
           </div>
           <div class="step-line"></div>
-          <div class="step" [class.active]="pasoCheckout() === 'revision'">
+          <div class="step" [class.active]="pasoCheckout() === 'revision'" [class.done]="pasoCheckout() === 'pago'">
             <span class="step-dot">2</span> Revisión
+          </div>
+          <div class="step-line"></div>
+          <div class="step" [class.active]="pasoCheckout() === 'pago'">
+            <span class="step-dot">3</span> Pago
           </div>
         </div>
 
@@ -271,6 +279,65 @@
                   </label>
                 </div>
               </div>
+
+              @if (formEntrega.metodo_pago === 'transferencia') {
+                <div class="form-group mt-6">
+                  <label>Datos para la transferencia</label>
+                  @if (cargandoPago()) {
+                    <div class="transfer-box center"><div class="spinner-premium"></div></div>
+                  } @else if (infoPago(); as pago) {
+                    <div class="transfer-box">
+                      <div class="transfer-rows">
+                        @if (pago.banco) {
+                          <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
+                        }
+                        @if (pago.tipoCuenta) {
+                          <div class="transfer-row"><span>Tipo de cuenta</span><strong>{{ pago.tipoCuenta }}</strong></div>
+                        }
+                        @if (pago.numeroCuenta) {
+                          <div class="transfer-row">
+                            <span>Número de cuenta</span>
+                            <strong class="copyable">
+                              {{ pago.numeroCuenta }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar">📋</button>
+                            </strong>
+                          </div>
+                        }
+                        @if (pago.titular) {
+                          <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
+                        }
+                        @if (pago.nit) {
+                          <div class="transfer-row"><span>NIT / Cédula</span><strong>{{ pago.nit }}</strong></div>
+                        }
+                        @if (pago.nequi) {
+                          <div class="transfer-row">
+                            <span>Nequi</span>
+                            <strong class="copyable">
+                              {{ pago.nequi }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.nequi)" title="Copiar">📋</button>
+                            </strong>
+                          </div>
+                        }
+                        @if (pago.daviplata) {
+                          <div class="transfer-row">
+                            <span>Daviplata</span>
+                            <strong class="copyable">
+                              {{ pago.daviplata }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.daviplata)" title="Copiar">📋</button>
+                            </strong>
+                          </div>
+                        }
+                      </div>
+                      <p class="transfer-note">Transfiere el total del pedido y conserva la referencia bancaria. Después, repórtala en el detalle del pedido. Un administrador verificará el ingreso antes de que el vendedor pueda aceptar.</p>
+                    </div>
+                  } @else {
+                    <div class="transfer-box warning">
+                      <p class="transfer-note">Aún no hay una cuenta de la plataforma configurada. La transferencia no está disponible; elige contra entrega o contacta soporte.</p>
+                    </div>
+                  }
+                </div>
+
+              }
             </div>
           </div>
 
@@ -278,7 +345,7 @@
             <button class="btn btn-premium-outline" (click)="cerrarCheckout()">Cancelar</button>
             <button class="btn btn-premium" (click)="irARevision()">Revisar pedido</button>
           </div>
-        } @else {
+        } @else if (pasoCheckout() === 'revision') {
           <div class="modal-body">
             <p class="instruction">Revisa y confirma todos los datos. Al enviar, cada empresa recibirá su pedido.</p>
 
@@ -296,7 +363,10 @@
             <div class="review-block mt-4">
               <label class="review-label">💳 Forma de pago</label>
               <div class="review-card">
-                <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia (Bancolombia, Nequi, Daviplata)' }}</p>
+                <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia bancaria (Bancolombia, Nequi, Daviplata)' }}</p>
+                @if (formEntrega.metodo_pago === 'transferencia') {
+                  <p class="muted">En el siguiente paso verás la cuenta a la que debes transferir.</p>
+                }
               </div>
             </div>
 
@@ -329,6 +399,99 @@
             <button class="btn btn-premium" (click)="realizarPedido()" [disabled]="enviandoPedido()">
               {{ enviandoPedido() ? 'Procesando...' : 'Confirmar y enviar pedido' }}
             </button>
+          </div>
+        } @else {
+          <div class="modal-body">
+            <div class="success-head">
+              <div class="success-ic">✅</div>
+              <h3>¡Pedido creado con éxito!</h3>
+              <p class="instruction">
+                @if (formEntrega.metodo_pago === 'transferencia') {
+                  @if (pedidosCreados() > 1) {
+                    Creamos un pedido para cada empresa. Transfiere el total, entra en <strong>Mis pedidos</strong> y reporta la referencia en cada detalle. Un administrador verificará el ingreso antes de que cada vendedor pueda aceptar.
+                  } @else {
+                    Transfiere el total, entra en <strong>Mis pedidos</strong> y reporta la referencia desde el detalle. Un administrador verificará el ingreso antes de que el vendedor pueda aceptar.
+                  }
+                } @else {
+                  @if (pedidosCreados() > 1) {
+                    Enviamos tu pedido a {{ pedidosCreados() }} empresas. Cada vendedor debe aceptar antes del despacho.
+                  } @else {
+                    Tu pedido quedó pendiente de aceptación del vendedor.
+                  }
+                }
+                Te enviamos un correo de confirmación y podrás consultar el rastreo en tu perfil.
+              </p>
+            </div>
+
+            @if (formEntrega.metodo_pago === 'transferencia') {
+              @if (infoPago(); as pago) {
+                <div class="review-block mt-6">
+                  <label class="review-label">🏦 Transfiere el pago a</label>
+                  <div class="transfer-box">
+                    <div class="transfer-rows">
+                      @if (pago.banco) {
+                        <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
+                      }
+                      @if (pago.tipoCuenta) {
+                        <div class="transfer-row"><span>Tipo de cuenta</span><strong>{{ pago.tipoCuenta }}</strong></div>
+                      }
+                      @if (pago.numeroCuenta) {
+                        <div class="transfer-row">
+                          <span>Número de cuenta</span>
+                          <strong class="copyable">
+                            {{ pago.numeroCuenta }}
+                            <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar">📋</button>
+                          </strong>
+                        </div>
+                      }
+                      @if (pago.titular) {
+                        <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
+                      }
+                      @if (pago.nit) {
+                        <div class="transfer-row"><span>NIT / Cédula</span><strong>{{ pago.nit }}</strong></div>
+                      }
+                      @if (pago.nequi) {
+                        <div class="transfer-row">
+                          <span>Nequi</span>
+                          <strong class="copyable">
+                            {{ pago.nequi }}
+                            <button type="button" class="btn-copy" (click)="copiar(pago.nequi)" title="Copiar">📋</button>
+                          </strong>
+                        </div>
+                      }
+                      @if (pago.daviplata) {
+                        <div class="transfer-row">
+                          <span>Daviplata</span>
+                          <strong class="copyable">
+                            {{ pago.daviplata }}
+                            <button type="button" class="btn-copy" (click)="copiar(pago.daviplata)" title="Copiar">📋</button>
+                          </strong>
+                        </div>
+                      }
+                    </div>
+                    <p class="transfer-note">
+                      Transfiere <strong>{{ totalPedido() | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> a esta cuenta y guarda la referencia bancaria. El ingreso se verificará manualmente. Si el pedido se cancela después de recibir el pago, la devolución se realizará manualmente desde el banco.
+                    </p>
+                  </div>
+                </div>
+              } @else {
+                <div class="review-block mt-6">
+                  <div class="transfer-box warning">
+                    <p class="transfer-note">Coordina el pago directamente con el vendedor desde tu historial de pedidos.</p>
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="review-block mt-6">
+                <div class="transfer-box">
+                  <p class="transfer-note">Pagas contra entrega cuando recibas tus productos. 🚚</p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="modal-footer mt-8">
+            <button class="btn btn-premium" (click)="irAMisPedidos()">Ir a mis pedidos</button>
           </div>
         }
       </div>

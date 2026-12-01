@@ -816,6 +816,104 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ============ TRANSFERENCIA / PAGO ============ */
+.transfer-box {
+  background: linear-gradient(135deg, #f8f9fa 0%, #eef1f5 100%);
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.transfer-box.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+.transfer-box.warning {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.transfer-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.transfer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-soft);
+}
+
+.transfer-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.transfer-row span { color: var(--text-soft); font-weight: 600; }
+.transfer-row strong { color: var(--text); font-weight: 800; letter-spacing: 0.3px; }
+
+.transfer-row .copyable {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+}
+
+.btn-copy {
+  border: none;
+  background: rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.btn-copy:hover { background: rgba(0, 0, 0, 0.1); transform: scale(1.05); }
+
+.transfer-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.transfer-note strong { color: var(--text); }
+
+/* ============ CONFIRMACIÓN ============ */
+.success-head {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.success-ic {
+  font-size: 52px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 10px 20px rgba(16, 185, 129, 0.25));
+}
+
+.success-head h3 {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.success-head .instruction { max-width: 440px; margin: 0 auto; }
+
 @media (max-width: 640px) {
   .search-bar-container { flex-direction: column; }
   .form-row, .payment-options { grid-template-columns: 1fr; }

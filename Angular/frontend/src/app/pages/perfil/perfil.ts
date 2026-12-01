@@ -4,7 +4,7 @@ import { AuthService } from '../../services/auth.service';
 import { NavbarComponent } from '../../shared/navbar/navbar';
 import { FooterComponent } from '../../shared/footer/footer';
 import { PerfilService, PerfilData } from '../../services/perfil.service';
-import { PedidosService, Pedido } from '../../services/pedidos.service';
+import { PedidosService, Pedido, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { CommonModule } from '@angular/common';
@@ -35,6 +35,14 @@ export class PerfilComponent implements OnInit {
   editandoEntrega = signal(false);
   guardandoPedido = signal(false);
   pedidoAEliminar = signal<Pedido | null>(null);
+
+  // --- Pagos manuales ---
+  infoPago = signal<InfoPagoTransferencia | null>(null);
+  pedidosAdmin = signal<Pedido[]>([]);
+  referenciaPagoComprador = '';
+  referenciasOperacion: Record<number, string> = {};
+  observacionesPago: Record<number, string> = {};
+  pagoEnProceso = signal<number | null>(null);
 
   formEdicion = {
     ciudad: '',
@@ -74,6 +82,30 @@ export class PerfilComponent implements OnInit {
   ngOnInit() {
     this.cargarPerfil();
     this.cargarPedidos();
+    this.cargarInfoPago();
+    if (this.auth.currentUser()?.rol === 'administrador') this.cargarPedidosAdmin();
+  }
+
+  cargarPedidosAdmin() {
+    this.pedidosService.getPedidos('admin').subscribe({
+      next: (res) => this.pedidosAdmin.set(res.data),
+      error: (err) => this.toast.err(err.error?.error || 'No se pudo cargar la cola de pagos.')
+    });
+  }
+
+  cargarInfoPago() {
+    this.pedidosService.getPagoConfig().subscribe({
+      next: (res) => this.infoPago.set(res.data),
+      error: () => {}
+    });
+  }
+
+  /** Copia un dato (número de cuenta, Nequi...) al portapapeles. */
+  copiar(valor?: string | null) {
+    if (!valor) return;
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(valor).then(() => this.toast.ok('Copiado al portapapeles')).catch(() => {});
+    }
   }
 
   cargarPerfil() {
@@ -111,6 +143,7 @@ export class PerfilComponent implements OnInit {
   abrirDetalle(pedido: Pedido) {
     this.pedidoDetalle.set(pedido);
     this.editandoEntrega.set(false);
+    this.referenciaPagoComprador = pedido.pago_referencia || '';
     this.formEdicion = {
       ciudad: pedido.ciudad,
       municipio: pedido.municipio,
@@ -174,9 +207,70 @@ export class PerfilComponent implements OnInit {
         this.toast.ok(`Pedido actualizado a ${this.etiquetaEstado(nuevoEstado).toLowerCase()}`);
         this.cerrarDetalle();
         this.cargarPedidos();
+        if (this.auth.currentUser()?.rol === 'administrador') this.cargarPedidosAdmin();
       },
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudo actualizar el estado del pedido.');
+      }
+    });
+  }
+
+  reportarPagoPedido(id: number) {
+    const referencia = this.referenciaPagoComprador.trim();
+    if (referencia.length < 3) {
+      this.toast.err('Escribe la referencia real de la transferencia.');
+      return;
+    }
+
+    this.pagoEnProceso.set(id);
+    this.pedidosService.reportarPago(id, referencia).subscribe({
+      next: () => {
+        this.toast.ok('Pago reportado. El administrador verificará el ingreso en el banco.');
+        this.pagoEnProceso.set(null);
+        this.cerrarDetalle();
+        this.cargarPedidos();
+      },
+      error: (err) => {
+        this.toast.err(err.error?.error || 'No se pudo reportar el pago.');
+        this.pagoEnProceso.set(null);
+      }
+    });
+  }
+
+  gestionarPagoAdmin(
+    pedido: Pedido,
+    accion: 'verificar_pago' | 'rechazar_reporte' | 'registrar_desembolso' | 'registrar_devolucion'
+  ) {
+    const referencia = (this.referenciasOperacion[pedido.id] || '').trim();
+    const observacion = (this.observacionesPago[pedido.id] || '').trim();
+    if ((accion === 'registrar_desembolso' || accion === 'registrar_devolucion') && !referencia) {
+      this.toast.err('Primero realiza la transferencia real desde el banco y registra su referencia.');
+      return;
+    }
+    if (accion === 'rechazar_reporte' && observacion.length < 5) {
+      this.toast.err('Explica brevemente por qué no se encontró el ingreso.');
+      return;
+    }
+
+    this.pagoEnProceso.set(pedido.id);
+    this.pedidosService.gestionarPagoManual(pedido.id, accion, { referencia, observacion }).subscribe({
+      next: () => {
+        const mensajes = {
+          verificar_pago: 'Ingreso verificado contra la cuenta bancaria.',
+          rechazar_reporte: 'Reporte rechazado; se avisará al comprador.',
+          registrar_desembolso: 'Desembolso manual registrado.',
+          registrar_devolucion: 'Devolución manual registrada.'
+        };
+        this.toast.ok(mensajes[accion]);
+        this.pagoEnProceso.set(null);
+        delete this.referenciasOperacion[pedido.id];
+        delete this.observacionesPago[pedido.id];
+        this.cargarPedidosAdmin();
+        this.cargarPedidos();
+      },
+      error: (err) => {
+        this.toast.err(err.error?.error || 'No se pudo actualizar el pago.');
+        this.pagoEnProceso.set(null);
       }
     });
   }
@@ -228,6 +322,36 @@ export class PerfilComponent implements OnInit {
       case 'entregado': return 'Entregado';
       case 'cancelado': return 'Cancelado';
       default: return estado;
+    }
+  }
+
+  /** Estado verificable del pago; no implica movimientos automáticos de dinero. */
+  etiquetaPago(pagoEstado?: string | null): string {
+    switch (pagoEstado) {
+      case 'pendiente': return 'Transferencia pendiente';
+      case 'reportado': return 'Pago reportado · por verificar';
+      case 'verificado': return 'Pago verificado';
+      case 'liberacion_pendiente': return 'Desembolso manual pendiente';
+      case 'reembolso_pendiente': return 'Devolución manual pendiente';
+      case 'liberado': return 'Desembolso registrado';
+      case 'reembolsado': return 'Devolución registrada';
+      case 'no_pagado': return 'Sin pago recibido';
+      case 'no_aplica': return 'No aplica';
+      default: return 'Estado no disponible';
+    }
+  }
+
+  getPagoColor(pagoEstado?: string | null): string {
+    switch (pagoEstado) {
+      case 'liberado': return '#10b981';
+      case 'verificado': return '#0ea5e9';
+      case 'reembolsado': return '#10b981';
+      case 'no_pagado': return '#64748b';
+      case 'no_aplica': return '#64748b';
+      case 'reembolso_pendiente': return '#ef4444';
+      case 'liberacion_pendiente': return '#f59e0b';
+      case 'reportado': return '#f59e0b';
+      default: return '#94a3b8';
     }
   }
 

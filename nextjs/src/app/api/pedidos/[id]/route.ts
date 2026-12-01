@@ -1,4 +1,13 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { cors, requireUser, mapErrorBD } from '@/lib/api/http';
+import { createAdminSupabase } from '@/lib/supabase/server';
+import {
+  enviarCompradorCambioEstado,
+  enviarAvisoPagoManual,
+  type EstadoAvisoPagoManual,
+  type PedidoEmailData,
+  type PedidoEmailItem,
+} from '@/lib/emails';
 
 const CORS = cors('GET, PATCH, DELETE, OPTIONS');
 
@@ -55,20 +64,16 @@ export async function GET(
   }
 }
 
-/**
- * Actualiza un pedido. Admite dos tipos de cambio:
- *  - `estado`   : lo cambia el vendedor (flujo de entrega) o el comprador para
- *                 cancelar un pedido pendiente.
- *  - datos de entrega (ciudad, municipio, direccion, referencia_entrega,
- *                 metodo_pago): sólo el comprador y sólo si el pedido sigue
- *                 'pendiente'.
- */
+/** Cambia estados de pedido sin afirmar que el dinero se movió automáticamente. */
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return CORS.json(request, { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
+  }
 
   const { id } = await params;
 
@@ -79,7 +84,7 @@ export async function PATCH(
     // 1. Obtener el pedido para verificar permisos y estado actual
     const { data: pedido, error: fetchErr } = await auth.db
       .from('pedidos')
-      .select('comprador_id, vendedor_id, estado')
+      .select('comprador_id, vendedor_id, estado, pago_estado, total, metodo_pago, ciudad, municipio, direccion, referencia_entrega')
       .eq('id', id)
       .single();
 
@@ -95,36 +100,78 @@ export async function PATCH(
     }
 
     const cambios: Record<string, unknown> = {};
+    let avisoPago: EstadoAvisoPagoManual | null = null;
 
-    // 2. Cambio de estado
     if (estado !== undefined) {
       if (!ESTADOS_VALIDOS.includes(estado)) {
         return CORS.json(request, { error: 'Estado de pedido no válido.' }, 400);
       }
 
-      // El comprador sólo puede cancelar, y sólo mientras el pedido esté pendiente.
-      if (esComprador && !esVendedor) {
-        if (estado !== 'cancelado') {
+      if (esVendedor) {
+        if (pedido.estado === 'pendiente') {
+          if (!['confirmado', 'cancelado'].includes(estado)) {
+            return CORS.json(request, { error: 'Desde pendiente sólo puedes confirmar o rechazar el pedido.' }, 400);
+          }
+          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia' && pedido.pago_estado !== 'verificado') {
+            return CORS.json(request, { error: 'El administrador debe verificar la transferencia antes de que aceptes el pedido.' }, 409);
+          }
+          if (estado === 'confirmado' && pedido.metodo_pago === 'transferencia') {
+            cambios.pago_estado = 'liberacion_pendiente';
+            avisoPago = 'liberacion_pendiente';
+          }
+          if (estado === 'cancelado' && pedido.metodo_pago === 'transferencia') {
+            if (pedido.pago_estado === 'verificado') {
+              cambios.pago_estado = 'reembolso_pendiente';
+              avisoPago = 'reembolso_pendiente';
+            } else if (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado') {
+              cambios.pago_estado = 'no_pagado';
+              avisoPago = 'no_pagado';
+            } else if (pedido.pago_estado === 'reportado') {
+              avisoPago = 'reportado';
+            }
+          }
+        } else if (pedido.estado === 'confirmado' && estado === 'enviado') {
+          // El vendedor puede iniciar el rastreo después de aceptar.
+        } else if (pedido.estado === 'enviado' && estado === 'entregado') {
+          // El vendedor puede cerrar el rastreo al entregar.
+        } else {
+          return CORS.json(request, { error: 'Ese cambio de estado no está permitido para el pedido.' }, 409);
+        }
+      } else if (esComprador) {
+        if (estado !== 'cancelado' || pedido.estado !== 'pendiente') {
           return CORS.json(request, { error: 'No tienes permiso para cambiar el estado de este pedido.' }, 403);
         }
-        if (pedido.estado !== 'pendiente') {
-          return CORS.json(request, { error: 'Sólo puedes cancelar pedidos pendientes.' }, 400);
+        if (pedido.metodo_pago === 'transferencia') {
+          if (pedido.pago_estado === 'verificado') {
+            cambios.pago_estado = 'reembolso_pendiente';
+            avisoPago = 'reembolso_pendiente';
+          } else if (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado') {
+            cambios.pago_estado = 'no_pagado';
+            avisoPago = 'no_pagado';
+          } else if (pedido.pago_estado === 'reportado') {
+            avisoPago = 'reportado';
+          }
         }
+      } else {
+        return CORS.json(request, { error: 'No tienes permiso para actualizar este pedido.' }, 403);
       }
 
       cambios.estado = estado;
+      if (cambios.pago_estado) cambios.pago_actualizado_at = new Date().toISOString();
     }
 
-    // 3. Edición de los datos de entrega (sólo comprador y pedido pendiente)
+    if (metodo_pago !== undefined && metodo_pago !== pedido.metodo_pago) {
+      return CORS.json(request, { error: 'No se puede cambiar el método de pago después de crear el pedido.' }, 400);
+    }
+
     const tocaEntrega =
       ciudad !== undefined ||
       municipio !== undefined ||
       direccion !== undefined ||
-      referencia_entrega !== undefined ||
-      metodo_pago !== undefined;
+      referencia_entrega !== undefined;
 
     if (tocaEntrega) {
-      if (!esComprador) {
+      if (!esComprador || esVendedor) {
         return CORS.json(request, { error: 'Sólo el comprador puede editar los datos de entrega.' }, 403);
       }
       if (pedido.estado !== 'pendiente') {
@@ -145,7 +192,6 @@ export async function PATCH(
       if (ciudad !== undefined) cambios.ciudad = String(ciudad).trim();
       if (municipio !== undefined) cambios.municipio = String(municipio).trim();
       if (direccion !== undefined) cambios.direccion = String(direccion).trim();
-      if (metodo_pago !== undefined) cambios.metodo_pago = String(metodo_pago).trim();
       if (referencia_entrega !== undefined) {
         cambios.referencia_entrega = referencia_entrega ? String(referencia_entrega).trim() : null;
       }
@@ -155,17 +201,42 @@ export async function PATCH(
       return CORS.json(request, { error: 'No se enviaron cambios para actualizar.' }, 400);
     }
 
-    const { data, error } = await auth.db
+    const admin = await createAdminSupabase();
+    const { data, error } = await admin
       .from('pedidos')
       .update(cambios)
       .eq('id', id)
+      .eq('estado', pedido.estado)
+      .eq('pago_estado', pedido.pago_estado)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error('[Pedido PATCH] Error:', error);
       const mapped = mapErrorBD(error);
       return CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500);
+    }
+    if (!data) {
+      return CORS.json(request, { error: 'El pedido cambió mientras lo actualizabas. Recarga e inténtalo de nuevo.' }, 409);
+    }
+
+    try {
+      const { emailData, compradorCorreo, vendedorCorreo } = await prepararEmailPedido(auth.db, data);
+      const envios: Promise<unknown>[] = [];
+      if (estado !== undefined && compradorCorreo && emailData) {
+        envios.push(enviarCompradorCambioEstado(emailData, compradorCorreo));
+      }
+      if (avisoPago && emailData) {
+        if (compradorCorreo) {
+          envios.push(enviarAvisoPagoManual(emailData, compradorCorreo, emailData.compradorNombre, avisoPago));
+        }
+        if (vendedorCorreo) {
+          envios.push(enviarAvisoPagoManual(emailData, vendedorCorreo, emailData.vendedorNombre, avisoPago));
+        }
+      }
+      await Promise.all(envios);
+    } catch (efectoErr) {
+      console.error('[Pedido PATCH] Error enviando correos:', efectoErr);
     }
 
     return CORS.json(request, { data, message: 'Pedido actualizado con éxito.' }, 200);
@@ -188,13 +259,16 @@ export async function DELETE(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return CORS.json(request, { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
+  }
 
   const { id } = await params;
 
   try {
     const { data: pedido, error: fetchErr } = await auth.db
       .from('pedidos')
-      .select('comprador_id, vendedor_id, estado')
+      .select('comprador_id, vendedor_id, estado, metodo_pago, pago_estado')
       .eq('id', id)
       .single();
 
@@ -216,8 +290,13 @@ export async function DELETE(
     if (esVendedor && !esComprador && pedido.estado !== 'cancelado') {
       return CORS.json(request, { error: 'El vendedor sólo puede eliminar pedidos cancelados.' }, 400);
     }
+    if (pedido.metodo_pago === 'transferencia' &&
+        !['pendiente', 'no_pagado'].includes(pedido.pago_estado)) {
+      return CORS.json(request, { error: 'No se puede eliminar un pedido con un pago reportado o verificado. Conservamos el registro para el seguimiento financiero.' }, 409);
+    }
 
-    const { error } = await auth.db.from('pedidos').delete().eq('id', id);
+    const admin = await createAdminSupabase();
+    const { error } = await admin.from('pedidos').delete().eq('id', id);
 
     if (error) {
       console.error('[Pedido DELETE] Error:', error);
@@ -230,4 +309,53 @@ export async function DELETE(
     console.error('[Pedido DELETE] Error inesperado:', err);
     return CORS.json(request, { error: 'Error interno del servidor.' }, 500);
   }
+}
+
+/** Reúne los datos necesarios para los correos del pedido ya actualizado. */
+async function prepararEmailPedido(
+  db: SupabaseClient,
+  pedido: any
+): Promise<{ emailData: PedidoEmailData | null; compradorCorreo: string; vendedorCorreo: string }> {
+  const [{ data: items }, { data: usuarios }] = await Promise.all([
+    db
+      .from('pedido_items')
+      .select('cantidad, precio_unitario, producto:productos(id, nombre)')
+      .eq('pedido_id', pedido.id),
+    db
+      .from('usuarios')
+      .select('id, nombre, correo')
+      .in('id', [pedido.comprador_id, pedido.vendedor_id]),
+  ]);
+
+  const comprador = (usuarios || []).find((u: any) => u.id === pedido.comprador_id);
+  const vendedor = (usuarios || []).find((u: any) => u.id === pedido.vendedor_id);
+
+  const emailItems: PedidoEmailItem[] = (items || []).map((i: any) => ({
+    nombre: i.producto?.nombre || 'Producto',
+    cantidad: Number(i.cantidad) || 0,
+    precioUnitario: Number(i.precio_unitario) || 0,
+  }));
+
+  const emailData: PedidoEmailData = {
+    pedidoId: pedido.id,
+    estado: pedido.estado,
+    pagoEstado: pedido.pago_estado || 'pendiente',
+    metodoPago: pedido.metodo_pago,
+    total: Number(pedido.total) || 0,
+    compradorNombre: comprador?.nombre || 'Cliente',
+    vendedorNombre: vendedor?.nombre || 'Vendedor',
+    ciudad: pedido.ciudad,
+    municipio: pedido.municipio,
+    direccion: pedido.direccion,
+    referenciaEntrega: pedido.referencia_entrega,
+    referenciaPago: pedido.pago_operacion_referencia || pedido.pago_referencia,
+    items: emailItems,
+    fecha: pedido.created_at || new Date().toISOString(),
+  };
+
+  return {
+    emailData,
+    compradorCorreo: comprador?.correo || '',
+    vendedorCorreo: vendedor?.correo || '',
+  };
 }
