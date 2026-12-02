@@ -8,9 +8,6 @@
         <h1>Configuración</h1>
         <p>Gestiona tu identidad digital y preferencias de seguridad.</p>
       </div>
-      <button class="btn-save" (click)="guardar()" [disabled]="loading()">
-        {{ loading() ? 'Guardando...' : 'Actualizar Perfil' }}
-      </button>
     </header>
 
     <div class="config-grid">
@@ -51,6 +48,12 @@
               <label>Dirección de correo</label>
               <input type="email" [value]="correo" disabled class="disabled-input">
               <span class="helper-text">Protegido por LiveMarket. El correo no puede ser modificado.</span>
+            </div>
+
+            <div class="section-save-row">
+              <button type="button" class="btn-update-section" (click)="actualizarIdentidad()" [disabled]="guardandoIdentidad()">
+                {{ guardandoIdentidad() ? 'Actualizando...' : 'Actualizar' }}
+              </button>
             </div>
           </div>
         </section>
@@ -154,6 +157,12 @@
             <div class="input-group">
               <label>Sitio Web (URL)</label>
               <input type="url" [(ngModel)]="empresa.url_web" name="url_web" placeholder="https://www.tuempresa.com">
+            </div>
+
+            <div class="section-save-row">
+              <button type="button" class="btn-update-section" (click)="actualizarDatosVendedor()" [disabled]="guardandoEmpresa()">
+                {{ guardandoEmpresa() ? 'Actualizando...' : 'Actualizar' }}
+              </button>
             </div>
           </div>
         } @else if (auth.esCompradorVista()) {

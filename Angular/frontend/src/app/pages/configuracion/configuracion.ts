@@ -45,6 +45,8 @@ export class ConfiguracionComponent implements OnInit {
   confirmarPassword = '';
   
   loading = signal(false);
+  guardandoIdentidad = signal(false);
+  guardandoEmpresa = signal(false);
   loadingPass = signal(false);
   twoFactorEnabled = signal(false);
   sesiones = signal<any[]>([]);
@@ -254,23 +256,31 @@ export class ConfiguracionComponent implements OnInit {
     }
   }
 
-  async guardar() {
-    if (this.loading()) return;
-    this.loading.set(true);
+  async actualizarIdentidad() {
+    if (this.guardandoIdentidad()) return;
+    this.guardandoIdentidad.set(true);
 
-    const esVendedor = this.auth.esVendedorVista();
-    const payload: any = {
-      nombre: this.nombre,
-      perfilEmpresa: esVendedor ? { ...this.empresa } : null
-    };
-
-    const res = await this.auth.updatePerfil(payload);
-    this.loading.set(false);
+    const res = await this.auth.updatePerfil({ nombre: this.nombre });
+    this.guardandoIdentidad.set(false);
 
     if (res.ok) {
-      this.toast.ok('Perfil actualizado correctamente');
+      this.toast.ok('Nombre actualizado correctamente');
     } else {
-      this.toast.err(res.error || 'Error al actualizar el perfil');
+      this.toast.err(res.error || 'Error al actualizar el nombre');
+    }
+  }
+
+  async actualizarDatosVendedor() {
+    if (this.guardandoEmpresa()) return;
+    this.guardandoEmpresa.set(true);
+
+    const res = await this.auth.updatePerfil({ perfilEmpresa: { ...this.empresa } });
+    this.guardandoEmpresa.set(false);
+
+    if (res.ok) {
+      this.toast.ok('Datos del negocio actualizados correctamente');
+    } else {
+      this.toast.err(res.error || 'Error al actualizar los datos del negocio');
     }
   }
 

@@ -59,26 +59,33 @@
   font-weight: 500;
 }
 
-.btn-save {
-  padding: 18px 36px;
-  background: white;
-  color: var(--accent);
-  border: none;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+.section-save-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
 }
 
-.btn-save:hover:not(:disabled) {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 15px 30px rgba(0,0,0,0.2);
-  background: var(--bg-soft);
+.btn-update-section {
+  padding: 14px 26px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 8px 18px var(--accent-shadow);
+}
+
+.btn-update-section:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px var(--accent-shadow);
+}
+
+.btn-update-section:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .w-full {
@@ -785,4 +792,6 @@ input:checked + .slider:before { transform: translateX(22px); }
   .config-header h1 { font-size: 32px; }
   .config-panel { padding: 32px 24px; }
   .avatar-large { width: 80px; height: 80px; }
+  .section-save-row { justify-content: stretch; }
+  .btn-update-section { width: 100%; }
 }
