@@ -230,6 +230,12 @@ body[data-vista="administrador"] .profile-cover {
   margin-bottom: 24px;
 }
 
+.catalog-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .catalog-header-pro h2 {
   font-size: 24px;
   font-weight: 900;
@@ -1115,6 +1121,26 @@ body[data-vista="administrador"] .profile-cover {
   color: #a16207;
   font-size: 12px;
   font-weight: 750;
+}
+
+.seller-transfer-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.seller-transfer-link p {
+  margin: 0;
+  color: #a16207;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .payment-report-form {

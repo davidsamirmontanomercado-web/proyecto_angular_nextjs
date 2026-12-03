@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { cors, requireRole, requireUser, mapErrorBD } from '@/lib/api/http';
 import { getSupabaseEnv } from '@/lib/supabase/server';
+import { consultarBloqueoTienda } from '@/lib/api/tienda';
 
 const CORS = cors('GET, POST, OPTIONS');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,6 +45,16 @@ export async function GET(request: Request) {
       if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
       const rol = await requireRole(auth, ['vendedor']);
       if (!rol.ok) return CORS.json(request, { error: rol.mensaje }, rol.status);
+
+      const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+      if (!bloqueo.ok) return CORS.json(request, { error: bloqueo.mensaje }, 503);
+      if (bloqueo.bloqueada) {
+        return CORS.json(request, {
+          error: bloqueo.motivo
+            ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+            : 'Tu tienda está bloqueada. Contacta al administrador.'
+        }, 403);
+      }
 
       const { data: empresa, error: empresaError } = await getEmpresaVendedora(auth.db, auth.usuario.id);
       if (empresaError) {
@@ -127,6 +138,16 @@ export async function POST(request: Request) {
 
   const rol = await requireRole(auth, ['vendedor']);
   if (!rol.ok) return CORS.json(request, { error: rol.mensaje }, rol.status);
+
+  const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+  if (!bloqueo.ok) return CORS.json(request, { error: bloqueo.mensaje }, 503);
+  if (bloqueo.bloqueada) {
+    return CORS.json(request, {
+      error: bloqueo.motivo
+        ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+        : 'Tu tienda está bloqueada. Contacta al administrador.'
+    }, 403);
+  }
 
   try {
     const body = await request.json() as Record<string, unknown>;

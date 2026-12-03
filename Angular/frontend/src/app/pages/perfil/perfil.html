@@ -136,7 +136,12 @@
 
         <div class="catalog-header-pro mt-12">
           <h2>Gestionar Pedidos</h2>
-          <span class="badge-count">{{ pedidos().length }} Recibidos</span>
+          <div class="catalog-header-actions">
+            @if (auth.currentUser()?.rol === 'vendedor') {
+              <a routerLink="/transferencias" class="btn btn-premium-outline">💸 Transferencias</a>
+            }
+            <span class="badge-count">{{ pedidos().length }} Recibidos</span>
+          </div>
         </div>
 
         <div class="orders-filter-bar">
@@ -696,33 +701,12 @@
             @if (pedido.pago_observacion) {
               <p class="payment-observation">{{ pedido.pago_observacion }}</p>
             }
-            @if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor' &&
-                 pedido.pago_estado === 'reportado') {
-              <div class="payment-report-form">
-                <p>Revisa los movimientos de tu Nequi y la referencia que reportó el comprador antes de decidir.</p>
-                <strong>Referencia: {{ pedido.pago_referencia }}</strong>
-                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
-                  (click)="gestionarPagoVendedor(pedido, 'confirmar_ingreso')">Confirmo que recibí el pago</button>
-                <input type="text" [(ngModel)]="observacionesPago[pedido.id]"
-                  placeholder="Qué revisaste en Nequi (si no aparece)">
-                <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
-                  (click)="gestionarPagoVendedor(pedido, 'marcar_no_recibido')">No aparece en mi Nequi</button>
+            @if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor') {
+              <div class="seller-transfer-link">
+                <p>La gestión de esta transferencia se realiza desde la página de Transferencias.</p>
+                <a routerLink="/transferencias" class="btn btn-premium-outline">Ir a Transferencias</a>
               </div>
-            } @else if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor' &&
-                       pedido.pago_estado === 'reembolso_pendiente') {
-              <div class="payment-report-form">
-                <p>El comprador debe recibir la devolución desde tu Nequi. Si confirmas que el dinero nunca llegó, indícalo abajo.</p>
-                <input type="text" [(ngModel)]="referenciasOperacion[pedido.id]"
-                  placeholder="Referencia de la devolución realizada">
-                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
-                  (click)="gestionarPagoVendedor(pedido, 'registrar_devolucion')">Registrar devolución enviada</button>
-                <input type="text" [(ngModel)]="observacionesPago[pedido.id]"
-                  placeholder="Motivo si el ingreso no aparece en Nequi">
-                <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
-                  (click)="gestionarPagoVendedor(pedido, 'marcar_no_recibido')">No recibí el pago</button>
-              </div>
-            }
-            @if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
+            } @else if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
                 (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado')) {
               <div class="payment-report-form">
                 <label for="payment-reference">Referencia real de la transferencia</label>

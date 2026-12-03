@@ -249,44 +249,6 @@ export class PerfilComponent implements OnInit {
     });
   }
 
-  gestionarPagoVendedor(
-    pedido: Pedido,
-    accion: 'confirmar_ingreso' | 'marcar_no_recibido' | 'registrar_devolucion'
-  ) {
-    const referencia = (this.referenciasOperacion[pedido.id] || '').trim();
-    const observacion = (this.observacionesPago[pedido.id] || '').trim();
-
-    if (accion === 'marcar_no_recibido' && observacion.length < 5) {
-      this.toast.err('Explica brevemente lo que revisaste en tu Nequi.');
-      return;
-    }
-    if (accion === 'registrar_devolucion' && referencia.length < 3) {
-      this.toast.err('Escribe la referencia de la devolución que realizaste.');
-      return;
-    }
-
-    this.pagoEnProceso.set(pedido.id);
-    this.pedidosService.gestionarPagoVendedor(pedido.id, accion, { referencia, observacion }).subscribe({
-      next: () => {
-        const mensajes = {
-          confirmar_ingreso: 'Ingreso confirmado desde el Nequi del vendedor.',
-          marcar_no_recibido: 'Se informó al comprador que el ingreso no aparece.',
-          registrar_devolucion: 'Devolución directa al comprador registrada.'
-        };
-        this.toast.ok(mensajes[accion]);
-        this.pagoEnProceso.set(null);
-        delete this.referenciasOperacion[pedido.id];
-        delete this.observacionesPago[pedido.id];
-        this.cerrarDetalle();
-        this.cargarPedidos();
-      },
-      error: (err) => {
-        this.toast.err(err.error?.error || 'No se pudo actualizar el pago.');
-        this.pagoEnProceso.set(null);
-      }
-    });
-  }
-
   gestionarPagoAdmin(
     pedido: Pedido,
     accion: 'verificar_pago' | 'rechazar_reporte' | 'registrar_desembolso' | 'registrar_devolucion'

@@ -1,5 +1,6 @@
 import { cors, requireUser, requireRole, leerCuerpoJson, UUID_RE } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
+import { eliminarSala, leerConfigLiveKit } from '@/lib/livekit/server';
 
 const CORS = cors('GET, PATCH, OPTIONS');
 
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
     // 1. Obtenemos los usuarios de la tabla pública (para nombre, fecha, etc.)
     const { data: dbUsers, error: dbError } = await admin
       .from('usuarios')
-      .select('id, nombre, correo, rol, tipo_cuenta, fecha_registro')
+      .select('id, nombre, correo, rol, tipo_cuenta, fecha_registro, tienda_bloqueada, tienda_bloqueo_motivo, tienda_bloqueada_at')
       .order('fecha_registro', { ascending: false });
 
     if (dbError) {
@@ -58,20 +59,14 @@ export async function GET(request: Request) {
         }
       }
 
-      // IMPORTANTE: Obtenemos el rol de todas las fuentes posibles
+      // Sólo usamos fuentes de rol administradas por el servidor.
       const rolAuthApp = aUser?.app_metadata?.rol;
-      const rolAuthUser = aUser?.user_metadata?.rol;
       const rolDB = u.rol;
-      const rolTipoCuenta = u.tipo_cuenta;
 
-      // Filtramos solo valores que existan y sean cadenas de texto
-      const fuentes = [rolAuthApp, rolAuthUser, rolDB, rolTipoCuenta]
+      const fuentes = [rolAuthApp, rolDB]
         .filter(f => f !== null && f !== undefined && String(f).length > 0)
         .map(f => String(f).toLowerCase().trim());
 
-      console.log(`[Admin Usuarios GET] Fuentes crudas para ${u.correo}:`, { rolAuthApp, rolAuthUser, rolDB, rolTipoCuenta });
-
-      // Lógica de decisión: si CUALQUIER fuente dice que es vendedor, es vendedor.
       let rolFinal = 'comprador';
 
       if (fuentes.some(f => f === 'administrador' || f === 'admin')) {
@@ -80,26 +75,10 @@ export async function GET(request: Request) {
         rolFinal = 'vendedor';
       }
 
-      // Registro de depuración para ver qué está fallando exactamente
-      if (u.correo?.includes('samirmercado') || u.correo?.includes('davidsamirmontano') || fuentes.includes('vendedor')) {
-        console.log(`[Admin Usuarios GET] Fuentes para ${u.correo}:`, {
-          app: rolAuthApp,
-          user: rolAuthUser,
-          db: rolDB,
-          tipo: rolTipoCuenta,
-          lista_procesada: fuentes,
-          resultado: rolFinal
-        });
-      }
-
       return {
         ...u,
         rol: rolFinal,
-        tipo_cuenta: rolFinal,
-        _debug: {
-          fuentes,
-          final: rolFinal
-        }
+        tipo_cuenta: rolFinal
       };
     }));
 
@@ -132,9 +111,127 @@ export async function PATCH(request: Request) {
   const body = await leerCuerpoJson(request);
   const id = typeof body?.id === 'string' ? body.id.trim() : '';
   const rol = typeof body?.rol === 'string' ? (body.rol.trim() as Rol) : ('' as Rol);
+  const accionTienda = body?.accion === 'bloquear_tienda' || body?.accion === 'desbloquear_tienda'
+    ? body.accion
+    : null;
 
   if (!UUID_RE.test(id)) {
     return CORS.json(request, { error: 'Identificador de usuario no válido.' }, 400);
+  }
+
+  if (accionTienda) {
+    if (id === auth.usuario.id) {
+      return CORS.json(request, { error: 'No puedes bloquear tu propia cuenta.' }, 400);
+    }
+
+    const motivo = typeof body?.motivo === 'string' ? body.motivo.trim() : '';
+    if (accionTienda === 'bloquear_tienda' && (motivo.length < 10 || motivo.length > 500)) {
+      return CORS.json(request, { error: 'Escribe un motivo de bloqueo entre 10 y 500 caracteres.' }, 400);
+    }
+
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return CORS.json(request, { error: 'El bloqueo de tiendas requiere SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
+    }
+
+    try {
+      const admin = await createAdminSupabase();
+      const { data: usuario, error: usuarioError } = await admin
+        .from('usuarios')
+        .select('id, rol, tipo_cuenta')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (usuarioError) {
+        console.error('[Admin Tiendas] Error consultando cuenta:', usuarioError);
+        return CORS.json(request, { error: 'No se pudo verificar la cuenta seleccionada.' }, 500);
+      }
+      if (!usuario) {
+        return CORS.json(request, { error: 'No se encontró la cuenta seleccionada.' }, 404);
+      }
+
+      const { data: cuentaAuth, error: cuentaAuthError } = await admin.auth.admin.getUserById(id);
+      if (cuentaAuthError || !cuentaAuth.user) {
+        return CORS.json(request, { error: 'No se pudo verificar el rol de la cuenta.' }, 404);
+      }
+
+      const rolesCuenta = [
+        usuario.rol,
+        cuentaAuth.user.app_metadata?.rol
+      ].map(valor => String(valor || '').toLowerCase().trim());
+
+      if (rolesCuenta.some(valor => valor === 'administrador' || valor === 'admin')) {
+        return CORS.json(request, { error: 'Por seguridad no se pueden bloquear cuentas administrativas.' }, 409);
+      }
+      if (!rolesCuenta.includes('vendedor')) {
+        return CORS.json(request, { error: 'Esta cuenta no tiene una tienda de vendedor para bloquear.' }, 409);
+      }
+
+      const bloquear = accionTienda === 'bloquear_tienda';
+      const { data: actualizada, error: actualizarError } = await admin
+        .from('usuarios')
+        .update({
+          tienda_bloqueada: bloquear,
+          tienda_bloqueo_motivo: bloquear ? motivo : null,
+          tienda_bloqueada_at: bloquear ? new Date().toISOString() : null,
+          tienda_bloqueada_por: bloquear ? auth.usuario.id : null
+        })
+        .eq('id', id)
+        .select('id, tienda_bloqueada, tienda_bloqueo_motivo, tienda_bloqueada_at')
+        .single();
+
+      if (actualizarError || !actualizada) {
+        console.error('[Admin Tiendas] Error guardando bloqueo:', actualizarError);
+        return CORS.json(request, { error: 'No se pudo guardar el estado de la tienda.' }, 500);
+      }
+
+      let advertencia: string | null = null;
+      if (bloquear) {
+        const ahora = new Date().toISOString();
+        const { data: emisiones, error: emisionesError } = await admin
+          .schema('public')
+          .from('transmisiones')
+          .select('id')
+          .eq('anfitrion_id', id)
+          .in('estado', ['programada', 'en_vivo']);
+
+        if (emisionesError) {
+          console.error('[Admin Tiendas] No se pudieron consultar emisiones activas:', emisionesError);
+          advertencia = 'La tienda quedó bloqueada, pero revisa manualmente si el vendedor tiene una emisión activa.';
+        } else if (emisiones?.length) {
+          const { error: cancelarError } = await admin
+            .schema('public')
+            .from('transmisiones')
+            .update({ estado: 'cancelada', fecha_fin: ahora })
+            .eq('anfitrion_id', id)
+            .in('estado', ['programada', 'en_vivo']);
+
+          if (cancelarError) {
+            console.error('[Admin Tiendas] No se pudieron cancelar las emisiones:', cancelarError);
+            advertencia = 'La tienda quedó bloqueada, pero no se pudieron cerrar todas sus emisiones.';
+          } else {
+            const config = leerConfigLiveKit();
+            if (config) {
+              const resultados = await Promise.allSettled(
+                emisiones.map(emision => eliminarSala(config, emision.id))
+              );
+              if (resultados.some(resultado => resultado.status === 'rejected')) {
+                advertencia = 'La tienda quedó bloqueada; alguna sala de transmisión podría requerir cierre manual.';
+              }
+            }
+          }
+        }
+      }
+
+      return CORS.json(request, {
+        ok: true,
+        data: actualizada,
+        advertencia,
+        mensaje: bloquear ? 'Tienda bloqueada: no podrá publicar ni recibir nuevos pedidos.' : 'Tienda desbloqueada.'
+      }, 200);
+    } catch (err) {
+      console.error('[Admin Tiendas] Error inesperado:', err);
+      return CORS.json(request, { error: 'No se pudo actualizar el estado de la tienda.' }, 500);
+    }
   }
 
   if (!ROLES_VALIDOS.includes(rol)) {

@@ -1,4 +1,4 @@
-import { cors, mapErrorBD, requireUser, UUID_RE } from '@/lib/api/http';
+import { cors, mapErrorBD, requireRole, requireUser, UUID_RE } from '@/lib/api/http';
 import {
   crearTokenSala,
   leerConfigLiveKit,
@@ -6,6 +6,7 @@ import {
   type RolLiveKit
 } from '@/lib/livekit/server';
 import type { User } from '@supabase/supabase-js';
+import { consultarBloqueoTienda } from '@/lib/api/tienda';
 
 // POST /api/transmisiones/[id]/token
 //
@@ -99,6 +100,21 @@ export async function POST(
     // El rol se decide SIEMPRE en el servidor a partir de `anfitrion_id`.
     const anfitrionId = fila.anfitrion_id as string | null;
     const esAnfitrion = anfitrionId !== null && anfitrionId === auth.usuario.id;
+
+    if (esAnfitrion) {
+      const rol = await requireRole(auth, ['vendedor']);
+      if (!rol.ok) return CORS.json(request, { error: rol.mensaje }, rol.status);
+
+      const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+      if (!bloqueo.ok) return CORS.json(request, { error: bloqueo.mensaje }, 503);
+      if (bloqueo.bloqueada) {
+        return CORS.json(request, {
+          error: bloqueo.motivo
+            ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+            : 'Tu tienda está bloqueada. Contacta al administrador.'
+        }, 403);
+      }
+    }
 
     // Un espectador sólo entra si la emisión está en vivo. El propietario además
     // puede entrar en `programada` para publicar su cámara ANTES de pasar a

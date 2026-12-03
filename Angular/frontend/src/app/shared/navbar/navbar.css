@@ -49,19 +49,41 @@
 
 /* Selector de vista (sólo administrador) */
 .vista-toggle{
-  display:flex;padding:3px;gap:2px;border-radius:100px;
-  background:var(--bg-soft);border:1px solid var(--border);
+  --vista-color:#0f766e;
+  display:flex;align-items:center;width:306px;min-height:48px;
+  padding:4px;gap:3px;border-radius:14px;
+  background:#f0f1f5;
+  border:1px solid rgba(20,26,38,.08);
+  box-shadow:inset 0 1px 2px rgba(20,26,38,.04);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
 }
+.vista-toggle.vista-admin{--vista-color:#26334d}
+.vista-toggle.vista-vendedor{--vista-color:#e11d48}
+.vista-toggle.vista-comprador{--vista-color:#0f766e}
 .vista-toggle-mobile{width:100%;border-radius:14px;padding:4px}
 .vista-btn{
-  border:none;background:transparent;cursor:pointer;
-  padding:6px 11px;border-radius:100px;
-  font-size:12px;font-weight:600;color:var(--text-soft);
-  transition:all var(--dur) var(--ease);white-space:nowrap;font-family:inherit;
+  display:flex;flex:1;align-items:center;justify-content:center;gap:6px;
+  min-width:0;min-height:38px;padding:6px 8px;
+  border:1px solid transparent;border-radius:10px;
+  background:transparent;cursor:pointer;
+  font-size:12px;font-weight:650;color:#717989;
+  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
+  white-space:nowrap;font-family:inherit;
 }
-.vista-toggle-mobile .vista-btn{flex:1}
-.vista-btn:hover{color:var(--text)}
-.vista-btn.active{background:var(--accent);color:#fff;box-shadow:var(--sh-xs)}
+.vista-icon{
+  width:15px;height:15px;flex:0 0 15px;
+  fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;opacity:.78;
+}
+.vista-btn:hover:not(.active){background:rgba(255,255,255,.7);color:#252b37}
+.vista-btn.active{
+  background:var(--vista-color);color:#fff;
+  box-shadow:0 3px 9px rgba(20,26,38,.16),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.vista-btn.active .vista-icon{opacity:1}
+.vista-btn:focus-visible{outline:3px solid rgba(59,130,246,.42);outline-offset:2px}
+.vista-toggle-mobile .vista-btn{min-height:42px}
 
 .user-chip{
   display:flex;align-items:center;gap:10px;

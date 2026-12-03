@@ -11,6 +11,9 @@
           <li><a routerLink="/categorias" routerLinkActive="active" class="nav-link">Categorías</a></li>
         } @else if (auth.esVendedorVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Panel</a></li>
+          @if (auth.currentUser()?.rol === 'vendedor') {
+            <li><a routerLink="/transferencias" routerLinkActive="active" class="nav-link">Transferencias</a></li>
+          }
           <li><a routerLink="/envivos" routerLinkActive="active" class="nav-link">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="nav-link">Categorías</a></li>
           <li><a routerLink="/comprar" routerLinkActive="active" class="nav-link">Tienda</a></li>
@@ -33,10 +36,26 @@
     <div class="nav-actions">
       @if (auth.isLoggedIn()) {
         @if (auth.puedeAlternarVista()) {
-          <div class="vista-toggle" role="group" aria-label="Cambiar vista">
-            <button type="button" class="vista-btn" [class.active]="auth.esAdminVista()" (click)="auth.cambiarVista('administrador')">Admin</button>
-            <button type="button" class="vista-btn" [class.active]="auth.esVendedorVista()" (click)="auth.cambiarVista('vendedor')">Vendedor</button>
-            <button type="button" class="vista-btn" [class.active]="auth.esCompradorVista()" (click)="auth.cambiarVista('comprador')">Comprador</button>
+          <div class="vista-toggle"
+            [class.vista-admin]="auth.esAdminVista()"
+            [class.vista-vendedor]="auth.esVendedorVista()"
+            [class.vista-comprador]="auth.esCompradorVista()"
+            role="group" aria-label="Cambiar interfaz">
+            <button type="button" class="vista-btn" [class.active]="auth.esAdminVista()"
+              [attr.aria-pressed]="auth.esAdminVista()" (click)="cambiarVista('administrador')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.75 6v5.1c0 4.6 2.8 7.8 7.25 9.9 4.45-2.1 7.25-5.3 7.25-9.9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Admin</span>
+            </button>
+            <button type="button" class="vista-btn" [class.active]="auth.esVendedorVista()"
+              [attr.aria-pressed]="auth.esVendedorVista()" (click)="cambiarVista('vendedor')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
+              <span>Vendedor</span>
+            </button>
+            <button type="button" class="vista-btn" [class.active]="auth.esCompradorVista()"
+              [attr.aria-pressed]="auth.esCompradorVista()" (click)="cambiarVista('comprador')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+              <span>Comprador</span>
+            </button>
           </div>
         }
         @if (auth.esVendedorVista()) {
@@ -76,6 +95,9 @@
           <li><a routerLink="/categorias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Categorías</a></li>
         } @else if (auth.esVendedorVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Panel</a></li>
+          @if (auth.currentUser()?.rol === 'vendedor') {
+            <li><a routerLink="/transferencias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Transferencias</a></li>
+          }
           <li><a routerLink="/envivos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Categorías</a></li>
           <li><a routerLink="/comprar" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Tienda</a></li>
@@ -97,10 +119,26 @@
     <div class="mobile-actions">
       @if (auth.isLoggedIn()) {
         @if (auth.puedeAlternarVista()) {
-          <div class="vista-toggle vista-toggle-mobile" role="group" aria-label="Cambiar vista">
-            <button type="button" class="vista-btn" [class.active]="auth.esAdminVista()" (click)="auth.cambiarVista('administrador')">Admin</button>
-            <button type="button" class="vista-btn" [class.active]="auth.esVendedorVista()" (click)="auth.cambiarVista('vendedor')">Vendedor</button>
-            <button type="button" class="vista-btn" [class.active]="auth.esCompradorVista()" (click)="auth.cambiarVista('comprador')">Comprador</button>
+          <div class="vista-toggle vista-toggle-mobile"
+            [class.vista-admin]="auth.esAdminVista()"
+            [class.vista-vendedor]="auth.esVendedorVista()"
+            [class.vista-comprador]="auth.esCompradorVista()"
+            role="group" aria-label="Cambiar interfaz">
+            <button type="button" class="vista-btn" [class.active]="auth.esAdminVista()"
+              [attr.aria-pressed]="auth.esAdminVista()" (click)="cambiarVista('administrador')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.75 6v5.1c0 4.6 2.8 7.8 7.25 9.9 4.45-2.1 7.25-5.3 7.25-9.9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Admin</span>
+            </button>
+            <button type="button" class="vista-btn" [class.active]="auth.esVendedorVista()"
+              [attr.aria-pressed]="auth.esVendedorVista()" (click)="cambiarVista('vendedor')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
+              <span>Vendedor</span>
+            </button>
+            <button type="button" class="vista-btn" [class.active]="auth.esCompradorVista()"
+              [attr.aria-pressed]="auth.esCompradorVista()" (click)="cambiarVista('comprador')">
+              <svg class="vista-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+              <span>Comprador</span>
+            </button>
           </div>
         }
         @if (auth.esVendedorVista()) {

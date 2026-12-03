@@ -1,6 +1,6 @@
 import { Component, inject, HostListener } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, VistaRol } from '../../services/auth.service';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -16,6 +16,11 @@ export class NavbarComponent {
 
   toggleMenu() { this.menuOpen = !this.menuOpen; }
   closeMenu() { this.menuOpen = false; }
+
+  cambiarVista(vista: VistaRol) {
+    this.auth.cambiarVista(vista);
+    this.closeMenu();
+  }
 
   logout() {
     this.closeMenu();

@@ -1,4 +1,5 @@
-import { cors, mapErrorBD, requireUser, UUID_RE } from '@/lib/api/http';
+import { cors, mapErrorBD, requireRole, requireUser, UUID_RE } from '@/lib/api/http';
+import { consultarBloqueoTienda } from '@/lib/api/tienda';
 
 // Transición verificada: programada -> en_vivo.
 const ESTADO_PROGRAMADA = 'programada';
@@ -21,6 +22,19 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const rol = await requireRole(auth, ['vendedor']);
+  if (!rol.ok) return CORS.json(request, { error: rol.mensaje }, rol.status);
+
+  const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+  if (!bloqueo.ok) return CORS.json(request, { error: bloqueo.mensaje }, 503);
+  if (bloqueo.bloqueada) {
+    return CORS.json(request, {
+      error: bloqueo.motivo
+        ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+        : 'Tu tienda está bloqueada. Contacta al administrador.'
+    }, 403);
+  }
 
   const { id } = await params;
   if (!id || !UUID_RE.test(id)) {

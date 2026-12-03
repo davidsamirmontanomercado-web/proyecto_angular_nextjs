@@ -160,6 +160,26 @@ export async function POST(request: Request) {
 
     const admin = await createAdminSupabase();
     const vendedorIds = Object.keys(itemsPorVendedor);
+    const { data: estadoTiendas, error: errorTiendas } = await admin
+      .from('usuarios')
+      .select('id, tienda_bloqueada')
+      .in('id', vendedorIds);
+
+    if (errorTiendas) {
+      console.error('[Pedidos POST] No se pudo validar el estado de las tiendas:', errorTiendas);
+      return CORS.json(request, { error: 'No se pudo verificar que todas las tiendas estén disponibles.' }, 503);
+    }
+    if (!estadoTiendas || estadoTiendas.length !== vendedorIds.length) {
+      return CORS.json(request, { error: 'Una tienda del pedido no está disponible. Actualiza el carrito.' }, 409);
+    }
+    if (estadoTiendas.some(vendedor => vendedor.tienda_bloqueada)) {
+      return CORS.json(
+        request,
+        { error: 'Una tienda de este pedido está temporalmente bloqueada. No realices la transferencia y actualiza el carrito.' },
+        409
+      );
+    }
+
     const cuentasPagoPorVendedor = new Map<string, InfoPagoTransferencia>();
     const referenciasPorVendedor = new Map<string, string>();
     if (metodo_pago === 'transferencia') {

@@ -1,7 +1,7 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, VistaRol } from '../../services/auth.service';
 import { NavbarComponent } from '../../shared/navbar/navbar';
 import { ToastService } from '../../services/toast.service';
 import { Transmision, TransmisionesService } from '../../services/transmisiones.service';
@@ -24,6 +24,7 @@ export class DashboardComponent implements OnInit {
   private transmisiones = inject(TransmisionesService);
   private categorias = inject(CategoriasService);
   private toast = inject(ToastService);
+  private ultimaVista: VistaRol | null = null;
 
   nombre = '';
   misTransmisiones = signal<Transmision[]>([]);
@@ -54,15 +55,41 @@ export class DashboardComponent implements OnInit {
     this.carrito().reduce((suma, i) => suma + i.producto.precio * i.cantidad, 0)
   );
 
+  constructor() {
+    effect(() => {
+      const vista = this.auth.vistaActual();
+      if (this.ultimaVista === null || vista === this.ultimaVista) return;
+
+      this.ultimaVista = vista;
+      this.cargarVista(vista);
+    });
+  }
+
   ngOnInit() {
     const u = this.auth.currentUser();
     if (u) this.nombre = u.nombre || u.correo.split('@')[0];
 
-    // Se cargan ambos conjuntos: así el administrador puede alternar de vista
-    // sin recargar la página y ver la información correcta al instante.
-    this.cargarMias();
-    this.cargarComprador();
-    this.cargarAdmin();
+    this.ultimaVista = this.auth.vistaActual();
+    this.cargarVista(this.ultimaVista);
+  }
+
+  private cargarVista(vista: VistaRol) {
+    if (vista === 'vendedor') {
+      if (this.auth.currentUser()?.rol === 'vendedor') {
+        this.cargarMias();
+      } else {
+        this.misTransmisiones.set([]);
+        this.cargando.set(false);
+      }
+      return;
+    }
+
+    if (vista === 'comprador') {
+      this.cargarComprador();
+      return;
+    }
+
+    void this.cargarAdmin();
   }
 
   cargarMias() {

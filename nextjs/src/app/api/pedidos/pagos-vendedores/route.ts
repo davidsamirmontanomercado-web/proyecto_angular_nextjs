@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
     const admin = await createAdminSupabase();
     const [{ data: usuarios, error: usuariosError }, { data: perfiles, error: perfilesError }] = await Promise.all([
-      admin.from('usuarios').select('id, nombre, rol').in('id', ids),
+      admin.from('usuarios').select('id, nombre, rol, tienda_bloqueada').in('id', ids),
       admin.from('perfiles_empresariales')
         .select('usuario_id, nombre_empresa, nequi_numero, nequi_titular')
         .in('usuario_id', ids),
@@ -49,6 +49,9 @@ export async function POST(request: Request) {
     const noSonVendedores = ids.filter((id: string) => usuarioPorId.get(id)?.rol !== 'vendedor');
     if (noSonVendedores.length) {
       return CORS.json(request, { error: 'Uno o más vendedores ya no están disponibles.' }, 409);
+    }
+    if (ids.some((id: string) => usuarioPorId.get(id)?.tienda_bloqueada === true)) {
+      return CORS.json(request, { error: 'Una tienda de tu carrito está temporalmente bloqueada. Actualiza el carrito antes de pagar.' }, 409);
     }
 
     const data = ids.map((id: string) => {

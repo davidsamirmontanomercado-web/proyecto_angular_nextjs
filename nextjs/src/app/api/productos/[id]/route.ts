@@ -1,4 +1,5 @@
 import { cors, requireRole, requireUser, mapErrorBD } from '@/lib/api/http';
+import { consultarBloqueoTienda } from '@/lib/api/tienda';
 
 const CORS = cors('PATCH, DELETE, OPTIONS');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +24,24 @@ async function authorizeSeller(request: Request, id: string) {
   const role = await requireRole(auth, ['vendedor']);
   if (!role.ok) {
     return { response: CORS.json(request, { error: role.mensaje }, role.status) };
+  }
+
+  const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+  if (!bloqueo.ok) {
+    return { response: CORS.json(request, { error: bloqueo.mensaje }, 503) };
+  }
+  if (bloqueo.bloqueada) {
+    return {
+      response: CORS.json(
+        request,
+        {
+          error: bloqueo.motivo
+            ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+            : 'Tu tienda está bloqueada. Contacta al administrador.'
+        },
+        403
+      )
+    };
   }
 
   const { data: empresa, error } = await auth.db

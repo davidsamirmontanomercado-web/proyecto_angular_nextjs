@@ -12,6 +12,9 @@ interface UsuarioAdmin {
   rol: UserRole;
   tipo_cuenta?: string | null;
   fecha_registro?: string | null;
+  tienda_bloqueada?: boolean;
+  tienda_bloqueo_motivo?: string | null;
+  tienda_bloqueada_at?: string | null;
 }
 
 @Component({
@@ -33,6 +36,8 @@ export class AdminUsuariosComponent implements OnInit {
   cargando = signal(true);
   guardandoId = signal<string | null>(null);
   filtro = signal('');
+  usuarioParaBloquear = signal<UsuarioAdmin | null>(null);
+  motivoBloqueo = signal('');
 
   ngOnInit() {
     this.cargar();
@@ -136,6 +141,61 @@ export class AdminUsuariosComponent implements OnInit {
         console.log('[AdminUsuarios] Lista recargada tras cambio de rol:', this.usuarios());
       }
     }, 1000);
+  }
+
+  abrirBloqueo(usuario: UsuarioAdmin) {
+    this.usuarioParaBloquear.set(usuario);
+    this.motivoBloqueo.set('');
+  }
+
+  cerrarBloqueo() {
+    if (this.guardandoId() !== this.usuarioParaBloquear()?.id) {
+      this.usuarioParaBloquear.set(null);
+      this.motivoBloqueo.set('');
+    }
+  }
+
+  async confirmarBloqueo() {
+    const usuario = this.usuarioParaBloquear();
+    const motivo = this.motivoBloqueo().trim();
+    if (!usuario) return;
+    if (motivo.length < 10 || motivo.length > 500) {
+      this.toast.err('Escribe un motivo de 10 a 500 caracteres para dejar constancia.');
+      return;
+    }
+
+    this.guardandoId.set(usuario.id);
+    const res = await this.auth.cambiarEstadoTiendaAdmin(usuario.id, 'bloquear_tienda', motivo);
+    this.guardandoId.set(null);
+
+    if (!res.ok) {
+      this.toast.err(res.error || 'No se pudo bloquear la tienda.');
+      return;
+    }
+
+    this.usuarios.update(lista => lista.map(item => item.id === usuario.id
+      ? { ...item, tienda_bloqueada: true, tienda_bloqueo_motivo: motivo, tienda_bloqueada_at: new Date().toISOString() }
+      : item));
+    this.usuarioParaBloquear.set(null);
+    this.motivoBloqueo.set('');
+    this.toast.ok(`Tienda de ${usuario.nombre || usuario.correo || 'vendedor'} bloqueada.`);
+    if (res.advertencia) this.toast.info(res.advertencia);
+  }
+
+  async desbloquearTienda(usuario: UsuarioAdmin) {
+    this.guardandoId.set(usuario.id);
+    const res = await this.auth.cambiarEstadoTiendaAdmin(usuario.id, 'desbloquear_tienda');
+    this.guardandoId.set(null);
+
+    if (!res.ok) {
+      this.toast.err(res.error || 'No se pudo desbloquear la tienda.');
+      return;
+    }
+
+    this.usuarios.update(lista => lista.map(item => item.id === usuario.id
+      ? { ...item, tienda_bloqueada: false, tienda_bloqueo_motivo: null, tienda_bloqueada_at: null }
+      : item));
+    this.toast.ok(`Tienda de ${usuario.nombre || usuario.correo || 'vendedor'} desbloqueada.`);
   }
 
   iniciales(u: UsuarioAdmin): string {

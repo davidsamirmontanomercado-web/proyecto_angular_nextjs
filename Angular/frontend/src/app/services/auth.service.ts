@@ -227,11 +227,18 @@ export class AuthService {
 
   /** Cambia la vista activa (sólo tiene efecto para el administrador). */
   cambiarVista(vista: VistaRol): void {
+    if (!this.esAdmin()) return;
+
+    const cambio = this.vistaPreferida() !== vista;
     this.vistaPreferida.set(vista);
     try {
       localStorage.setItem(this.KEY_VISTA, vista);
     } catch {
       // almacenamiento no disponible: la elección vive sólo en memoria.
+    }
+
+    if (cambio) {
+      void this.router.navigateByUrl(this.rutaInicio());
     }
   }
 
@@ -618,6 +625,24 @@ export class AuthService {
         ? `${e.error.error} (${e.error.details})` 
         : (e.error?.error || 'Error al cambiar el rol.');
       return { ok: false, error: errorMsg };
+    }
+  }
+
+  async cambiarEstadoTiendaAdmin(
+    id: string,
+    accion: 'bloquear_tienda' | 'desbloquear_tienda',
+    motivo?: string
+  ): Promise<{ ok: boolean; error?: string; advertencia?: string | null }> {
+    try {
+      const respuesta: any = await firstValueFrom(
+        this.http.patch(`${this.backendUrl}/api/admin/usuarios`, { id, accion, motivo })
+      );
+      return { ok: true, advertencia: respuesta.advertencia ?? null };
+    } catch (e: any) {
+      return {
+        ok: false,
+        error: e.error?.error || 'No se pudo actualizar el estado de la tienda.'
+      };
     }
   }
 

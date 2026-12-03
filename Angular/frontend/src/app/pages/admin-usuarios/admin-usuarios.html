@@ -46,41 +46,58 @@
           <span>Correo</span>
           <span>Alta</span>
           <span>Rol</span>
+          <span>Tienda</span>
         </div>
 
         @for (u of visibles(); track u.id) {
           <div class="admin-row">
-            <span class="cell-user">
+            <span class="cell-user" data-label="Cuenta">
               <span class="cell-avatar">{{ iniciales(u) }}</span>
               <span class="cell-name">{{ u.nombre || 'Sin nombre' }}</span>
             </span>
-            <span class="cell-mail">{{ u.correo || '—' }}</span>
-            <span class="cell-date">{{ fecha(u.fecha_registro) }}</span>
-            <span class="cell-role">
+            <span class="cell-mail" data-label="Correo">{{ u.correo || '—' }}</span>
+            <span class="cell-date" data-label="Alta">{{ fecha(u.fecha_registro) }}</span>
+            <span class="cell-role" data-label="Rol">
               @if (u.id === idActual()) {
                 <span class="role-badge" [class]="'role-' + rolEfectivo(u)">
                   {{ etiquetaRol(u) }} · tú
                 </span>
               } @else {
-                <div class="role-flex">
-                  <select
-                    class="role-select"
-                    [class]="'role-' + rolEfectivo(u)"
-                    [disabled]="guardandoId() === u.id"
-                    (change)="onRolChange(u, $event)">
-                    @for (r of roles; track r) {
-                      <option [value]="r" [selected]="r === rolEfectivo(u)">
-                        {{ etiquetaRol(r) }}
-                      </option>
-                    }
-                  </select>
-                  
-                  @if (rolEfectivo(u) === 'vendedor') {
-                    <span class="status-badge status-vendedor">VENDEDOR</span>
-                  } @else if (rolEfectivo(u) === 'administrador') {
-                    <span class="status-badge status-admin">ADMIN</span>
+                <select
+                  class="role-select"
+                  [class]="'role-' + rolEfectivo(u)"
+                  [disabled]="guardandoId() === u.id"
+                  (change)="onRolChange(u, $event)">
+                  @for (r of roles; track r) {
+                    <option [value]="r" [selected]="r === rolEfectivo(u)">
+                      {{ etiquetaRol(r) }}
+                    </option>
+                  }
+                </select>
+              }
+            </span>
+            <span class="cell-store" data-label="Tienda">
+              @if (rolEfectivo(u) === 'vendedor' && u.tienda_bloqueada) {
+                <div class="store-main">
+                  <span class="store-state store-state-blocked">Bloqueada</span>
+                  @if (u.id !== idActual()) {
+                    <button type="button" class="btn-store-unblock" [disabled]="guardandoId() === u.id"
+                      (click)="desbloquearTienda(u)">Desbloquear</button>
                   }
                 </div>
+                @if (u.tienda_bloqueo_motivo) {
+                  <small>{{ u.tienda_bloqueo_motivo }}</small>
+                }
+              } @else if (rolEfectivo(u) === 'vendedor') {
+                <div class="store-main">
+                  <span class="store-state store-state-active">Activa</span>
+                  @if (u.id !== idActual()) {
+                    <button type="button" class="btn-store-block" [disabled]="guardandoId() === u.id"
+                      (click)="abrirBloqueo(u)">Bloquear tienda</button>
+                  }
+                </div>
+              } @else {
+                <span class="store-state">Sin tienda de vendedor</span>
               }
             </span>
           </div>
@@ -92,7 +109,7 @@
       <div class="admin-state">No hay solicitudes de vendedor pendientes.</div>
     } @else {
       <div class="admin-table">
-        <div class="admin-row admin-row-head">
+        <div class="admin-row admin-row-head admin-row-solicitudes">
           <span>Usuario</span>
           <span>Mensaje</span>
           <span>Fecha</span>
@@ -100,7 +117,7 @@
         </div>
 
         @for (s of solicitudes(); track s.id) {
-          <div class="admin-row">
+          <div class="admin-row admin-row-solicitudes">
             <span class="cell-user">
               <span class="cell-avatar">{{ auth.initials(s.usuarios?.nombre || s.usuarios?.correo || '') }}</span>
               <div class="cell-info">
@@ -118,6 +135,29 @@
         }
       </div>
     }
+  }
+
+  @if (usuarioParaBloquear(); as usuario) {
+    <div class="store-modal-backdrop" (click)="cerrarBloqueo()">
+      <section class="store-modal" role="dialog" aria-modal="true" aria-labelledby="store-modal-title"
+        (click)="$event.stopPropagation()">
+        <span class="eyebrow">Moderación de tienda</span>
+        <h2 id="store-modal-title">Bloquear tienda</h2>
+        <p>La tienda de <strong>{{ usuario.nombre || usuario.correo }}</strong> dejará de aparecer y no podrá publicar ni recibir nuevos pedidos.</p>
+        <label for="motivo-bloqueo">Motivo para el registro administrativo</label>
+        <textarea id="motivo-bloqueo" rows="4" maxlength="500"
+          [value]="motivoBloqueo()"
+          (input)="motivoBloqueo.set($any($event.target).value)"
+          placeholder="Describe el motivo del bloqueo (mínimo 10 caracteres)"></textarea>
+        <div class="store-modal-actions">
+          <button type="button" class="btn-store-cancel" (click)="cerrarBloqueo()">Cancelar</button>
+          <button type="button" class="btn-store-block" [disabled]="guardandoId() === usuario.id"
+            (click)="confirmarBloqueo()">
+            {{ guardandoId() === usuario.id ? 'Bloqueando…' : 'Confirmar bloqueo' }}
+          </button>
+        </div>
+      </section>
+    </div>
   }
 </main>
 

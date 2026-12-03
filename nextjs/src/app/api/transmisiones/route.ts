@@ -2,11 +2,13 @@ import {
   cors,
   leerCuerpoJson,
   mapErrorBD,
+  requireRole,
   requireUser,
   UUID_RE
 } from '@/lib/api/http';
 import { createServerSupabase } from '@/lib/supabase/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { consultarBloqueoTienda } from '@/lib/api/tienda';
 
 // Regla de negocio confirmada: /envivos sólo muestra transmisiones en vivo.
 // Valores reales verificados en public.transmisiones.estado.
@@ -144,6 +146,19 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const rol = await requireRole(auth, ['vendedor']);
+  if (!rol.ok) return CORS.json(request, { error: rol.mensaje }, rol.status);
+
+  const bloqueo = await consultarBloqueoTienda(auth.usuario.id);
+  if (!bloqueo.ok) return CORS.json(request, { error: bloqueo.mensaje }, 503);
+  if (bloqueo.bloqueada) {
+    return CORS.json(request, {
+      error: bloqueo.motivo
+        ? `Tu tienda está bloqueada. Motivo: ${bloqueo.motivo}`
+        : 'Tu tienda está bloqueada. Contacta al administrador.'
+    }, 403);
+  }
 
   const cuerpo = await leerCuerpoJson(request);
   if (!cuerpo) {

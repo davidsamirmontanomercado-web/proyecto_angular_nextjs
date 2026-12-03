@@ -144,12 +144,9 @@ export async function requireUser(request: Request): Promise<AuthResult> {
 }
 
 /**
- * Exige que el usuario tenga uno de los roles especificados.
- *
- * El rol vive en `user_metadata.rol` (es el que usan también las políticas RLS
- * de Supabase). Si el token no lo trae —por ejemplo una cuenta creada vía
- * Google antes de definir roles— se cae al valor real de `public.usuarios.rol`
- * para no denegar el acceso por un dato ausente en la metadata.
+ * Exige un rol confiable. Nunca se autoriza usando user_metadata porque el
+ * titular puede modificarla desde el cliente; se usa app_metadata o la fila
+ * propia en public.usuarios.
  */
 export async function requireRole(
   auth: AuthResult,
@@ -157,16 +154,27 @@ export async function requireRole(
 ): Promise<{ ok: boolean; status: number; mensaje: string }> {
   if (!auth.ok) return auth;
 
-  // Priorizamos app_metadata que es donde el admin guarda el rol real
-  let rolUsuario: string = auth.usuario.app_metadata?.rol ?? auth.usuario.user_metadata?.rol ?? '';
+  let rolUsuario =
+    typeof auth.usuario.app_metadata?.rol === 'string'
+      ? auth.usuario.app_metadata.rol
+      : '';
 
   if (!rolUsuario) {
-    const { data } = await auth.db
+    const { data, error } = await auth.db
       .from('usuarios')
       .select('rol')
       .eq('id', auth.usuario.id)
       .maybeSingle();
-    rolUsuario = data?.rol ?? '';
+
+    if (error) {
+      console.error('[requireRole] No se pudo consultar el rol aprobado:', error);
+      return {
+        ok: false,
+        status: 503,
+        mensaje: 'No se pudo verificar el rol de tu cuenta. Intenta de nuevo.'
+      };
+    }
+    rolUsuario = typeof data?.rol === 'string' ? data.rol : '';
   }
 
   if (!rolesPermitidos.includes(rolUsuario)) {

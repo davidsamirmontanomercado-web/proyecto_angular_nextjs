@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: 'live', redirectTo: 'envivos', pathMatch: 'full' },
   { path: 'crear-live', canActivate: [authGuard], loadComponent: () => import('./pages/crear-live/crear-live').then(m => m.CrearLiveComponent) },
   { path: 'perfil', loadComponent: () => import('./pages/perfil/perfil').then(m => m.PerfilComponent) },
+  { path: 'transferencias', canActivate: [authGuard], loadComponent: () => import('./pages/transferencias/transferencias').then(m => m.TransferenciasComponent) },
   { path: 'comprar', loadComponent: () => import('./pages/comprar-productos/comprar-productos').then(m => m.ComprarProductosComponent) },
   { path: 'categorias', loadComponent: () => import('./pages/categorias/categorias').then(m => m.CategoriasComponent) },
   { path: 'configuracion', canActivate: [authGuard], loadComponent: () => import('./pages/configuracion/configuracion').then(m => m.ConfiguracionComponent) },
