@@ -76,18 +76,28 @@ export async function PATCH(request: Request) {
     // 3. Si se aprueba, cambiar el rol del usuario
     if (accion === 'aprobar') {
       const usuarioId = solicitud.usuario_id;
-      
+
       // Actualizar tabla usuarios
-      await admin.from('usuarios').update({ rol: 'vendedor', tipo_cuenta: 'vendedor' }).eq('id', usuarioId);
-      
+      const { error: rolErr } = await admin
+        .from('usuarios')
+        .update({ rol: 'vendedor', tipo_cuenta: 'vendedor' })
+        .eq('id', usuarioId);
+      if (rolErr) throw rolErr;
+
       // Crear perfil empresarial si no existe
       await admin.from('perfiles_empresariales').upsert({ usuario_id: usuarioId });
 
-      // Actualizar metadata de Auth
+      // Sincronizar la metadata de Auth. Se escribe el rol tanto en user_metadata
+      // (para que la interfaz lo muestre al iniciar sesión) como en app_metadata
+      // (fuente que el titular no puede modificar y que usan las validaciones
+      // del backend). Mantenerlas sincronizadas evita que un vendedor válido
+      // reciba 403 por leer un rol desactualizado.
       const { data: userObj } = await admin.auth.admin.getUserById(usuarioId);
-      const metadata = userObj?.user?.user_metadata ?? {};
+      const metadataUsuario = userObj?.user?.user_metadata ?? {};
+      const metadataApp = userObj?.user?.app_metadata ?? {};
       await admin.auth.admin.updateUserById(usuarioId, {
-        user_metadata: { ...metadata, rol: 'vendedor' }
+        user_metadata: { ...metadataUsuario, rol: 'vendedor' },
+        app_metadata: { ...metadataApp, rol: 'vendedor' }
       });
     }
 

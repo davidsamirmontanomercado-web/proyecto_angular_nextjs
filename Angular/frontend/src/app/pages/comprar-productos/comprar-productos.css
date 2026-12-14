@@ -954,3 +954,148 @@
   .filter-group select, .filter-group input { width: 100%; }
   .price-inputs input { width: 100%; }
 }
+
+/* ============ MODO VENDEDOR: SELECTOR DE VISTAS ============ */
+.seller-view-switch {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 32px;
+}
+
+.svs-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  box-shadow: var(--sh-sm);
+}
+
+.svs-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 10px 20px;
+  border-radius: 100px;
+  color: var(--text-soft);
+  transition: all var(--dur) var(--ease);
+}
+
+.svs-tab .svs-ic { font-size: 18px; line-height: 1; }
+.svs-tab .svs-txt { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.svs-tab .svs-txt strong { font-size: 14px; font-weight: 800; }
+.svs-tab .svs-txt small { font-size: 11px; font-weight: 600; opacity: .75; }
+
+.svs-tab:hover { color: var(--text); background: var(--bg-soft); }
+
+.svs-tab.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 20px var(--accent-shadow);
+}
+
+/* ============ PANEL DE GESTIÓN DEL VENDEDOR ============ */
+.seller-panel { display: flex; flex-direction: column; gap: 20px; }
+
+.seller-panel-head {
+  position: relative;
+  overflow: hidden;
+  padding: 40px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #16161a 0%, #2a2a35 100%);
+  color: #fff;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+}
+
+.seller-panel-head::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  right: -8%;
+  width: 360px;
+  height: 360px;
+  background: radial-gradient(circle, var(--accent-shadow) 0%, transparent 70%);
+  filter: blur(40px);
+}
+
+.seller-panel-head .tag-dark {
+  position: relative;
+  display: inline-block;
+  padding: 6px 14px;
+  margin-bottom: 16px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fff;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.15);
+}
+
+.seller-panel-head h1 {
+  position: relative;
+  font-size: 34px;
+  font-weight: 850;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+
+.seller-panel-head .subtitle-dark {
+  position: relative;
+  color: #a1a1aa;
+  font-size: 16px;
+  max-width: 560px;
+}
+
+.seller-panel-nav {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--sh-xs);
+  align-self: flex-start;
+}
+
+.spn-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-soft);
+  transition: all var(--dur) var(--ease);
+}
+
+.spn-tab .spn-ic { font-size: 16px; }
+.spn-tab:hover { color: var(--text); background: var(--bg-soft); }
+.spn-tab.active { background: var(--text); color: #fff; }
+
+.seller-panel-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .seller-view-switch { justify-content: stretch; }
+  .svs-tabs { width: 100%; }
+  .svs-tab { flex: 1; justify-content: center; padding: 10px 12px; }
+  .svs-tab .svs-txt small { display: none; }
+  .seller-panel-head { padding: 28px 22px; }
+  .seller-panel-head h1 { font-size: 26px; }
+  .seller-panel-nav { width: 100%; }
+  .spn-tab { flex: 1; justify-content: center; }
+}

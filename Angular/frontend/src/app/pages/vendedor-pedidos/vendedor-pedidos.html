@@ -1,0 +1,225 @@
+<section class="vp-section">
+  <div class="vp-head">
+    <div>
+      <span class="vp-eyebrow">Tu operación</span>
+      <h2>Gestión de pedidos</h2>
+      <p>Revisa y administra los pedidos que recibieron tus productos.</p>
+    </div>
+    <div class="vp-head-actions">
+      <button type="button" class="vp-secondary" (click)="cargarPedidos()" [disabled]="cargando()">Refrescar</button>
+      <span class="vp-count">{{ pedidos().length }} recibidos</span>
+    </div>
+  </div>
+
+  <div class="vp-filters">
+    @for (est of estados; track est.valor) {
+      <button
+        type="button"
+        class="vp-chip"
+        [class.active]="filtroEstado() === est.valor"
+        (click)="filtroEstado.set(est.valor)">
+        {{ est.etiqueta }}
+      </button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="vp-loading">
+      <span class="vp-spinner"></span>
+      <p>Cargando tus pedidos…</p>
+    </div>
+  } @else if (pedidosFiltrados.length === 0) {
+    <div class="vp-empty">
+      <span class="vp-empty-art">📦</span>
+      <h3>{{ filtroEstado() === 'todos' ? 'Aún no tienes pedidos' : 'Sin pedidos en este estado' }}</h3>
+      <p>Tus ventas aparecerán aquí cuando los clientes compren tus productos.</p>
+    </div>
+  } @else {
+    <div class="vp-grid">
+      @for (pedido of pedidosFiltrados; track pedido.id) {
+        <article class="vp-card">
+          <div class="vp-card-head">
+            <div class="vp-id">#{{ pedido.id }}</div>
+            <div class="vp-status" [style.background]="getEstadoColor(pedido.estado)">
+              {{ etiquetaEstado(pedido.estado) | uppercase }}
+            </div>
+          </div>
+
+          <div class="vp-body">
+            <div class="vp-block">
+              <label>Cliente</label>
+              <p>{{ pedido.comprador?.nombre || 'Cliente' }}</p>
+              <span class="vp-muted">{{ pedido.comprador?.correo }}</span>
+            </div>
+
+            <div class="vp-block">
+              <label>Entrega</label>
+              <p>{{ pedido.municipio }}, {{ pedido.ciudad }}</p>
+              <span class="vp-muted">{{ pedido.direccion }}</span>
+            </div>
+
+            <div class="vp-block">
+              <label>Productos ({{ pedido.items?.length || 0 }})</label>
+              <div class="vp-items">
+                @for (item of pedido.items; track item.id) {
+                  <div class="vp-item">
+                    <span>{{ item.cantidad }}x {{ item.producto?.nombre }}</span>
+                    <strong>{{ (item.precio_unitario * item.cantidad) | currency:'USD':'symbol':'1.0-0' }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="vp-foot">
+            <div class="vp-total">
+              <label>Total</label>
+              <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
+              <span class="vp-pay" [style.background]="getPagoColor(pedido.pago_estado)">
+                {{ etiquetaPago(pedido.pago_estado) }}
+              </span>
+            </div>
+
+            <div class="vp-actions">
+              @if (pedido.estado === 'pendiente') {
+                @if (requiereVerificacionPago(pedido)) {
+                  <span class="vp-waiting">Verifica el pago antes de aceptar</span>
+                } @else {
+                  <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+                    (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar</button>
+                }
+                <button type="button" class="vp-ghost" [disabled]="procesando() === pedido.id"
+                  (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
+              } @else if (pedido.estado === 'confirmado') {
+                <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+                  (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>
+              } @else if (pedido.estado === 'enviado') {
+                <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+                  (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar entregado</button>
+              }
+              <button type="button" class="vp-ghost" (click)="abrirDetalle(pedido)">Detalle</button>
+              @if (puedeEliminar(pedido)) {
+                <button type="button" class="vp-danger-ghost" (click)="pedirEliminar(pedido)" title="Eliminar pedido">🗑️</button>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (pedidoDetalle(); as pedido) {
+  <div class="modal-backdrop" (click)="cerrarDetalle()">
+    <div class="modal-content-pro vp-detail-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="vp-detail-head">
+          <h2>Pedido #{{ pedido.id }}</h2>
+          <div class="vp-status" [style.background]="getEstadoColor(pedido.estado)">
+            {{ etiquetaEstado(pedido.estado) | uppercase }}
+          </div>
+        </div>
+        <button type="button" class="modal-close" (click)="cerrarDetalle()" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="vp-detail-section">
+          <h4>Cliente</h4>
+          <div class="vp-detail-list">
+            <div class="vp-detail-row"><span>👤 Nombre</span><strong>{{ pedido.comprador?.nombre }}</strong></div>
+            <div class="vp-detail-row"><span>📧 Correo</span><strong>{{ pedido.comprador?.correo }}</strong></div>
+          </div>
+        </div>
+
+        <div class="vp-detail-section">
+          <h4>Datos de entrega</h4>
+          <div class="vp-detail-list">
+            <div class="vp-detail-row"><span>📍 Entrega</span><strong>{{ pedido.municipio }}, {{ pedido.ciudad }}</strong></div>
+            <div class="vp-detail-row"><span>🏠 Dirección</span><strong>{{ pedido.direccion }}</strong></div>
+            @if (pedido.referencia_entrega) {
+              <div class="vp-detail-row"><span>📝 Referencia</span><strong>{{ pedido.referencia_entrega }}</strong></div>
+            }
+            <div class="vp-detail-row"><span>💳 Forma de pago</span><strong>{{ pedido.metodo_pago }}</strong></div>
+          </div>
+        </div>
+
+        <div class="vp-detail-section">
+          <h4>Pago</h4>
+          <div class="vp-detail-list">
+            <div class="vp-detail-row">
+              <span>🔐 Estado del pago</span>
+              <span class="vp-pay" [style.background]="getPagoColor(pedido.pago_estado)">
+                {{ etiquetaPago(pedido.pago_estado) }}
+              </span>
+            </div>
+            @if (pedido.pago_referencia) {
+              <div class="vp-detail-row"><span>📝 Referencia</span><strong>{{ pedido.pago_referencia }}</strong></div>
+            }
+          </div>
+          @if (pedido.metodo_pago === 'transferencia' && pedido.pago_estado === 'reportado') {
+            <p class="vp-waiting block">El comprador reportó la transferencia. Verifica el ingreso en tu Nequi antes de aceptar o rechazar el pedido.</p>
+          }
+        </div>
+
+        <div class="vp-detail-section">
+          <h4>Productos ({{ pedido.items?.length || 0 }})</h4>
+          <div class="vp-detail-items">
+            @for (item of pedido.items; track item.id) {
+              <div class="vp-item">
+                <span>{{ item.cantidad }}x {{ item.producto?.nombre }}</span>
+                <strong>{{ (item.precio_unitario * item.cantidad) | currency:'USD':'symbol':'1.0-0' }}</strong>
+              </div>
+            }
+          </div>
+          <div class="vp-detail-total">
+            <span>Total</span>
+            <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        @if (pedido.estado === 'pendiente') {
+          @if (pagoPendienteRevision(pedido)) {
+            <span class="vp-waiting">Verifica tu Nequi antes de aceptar o rechazar el pedido.</span>
+          } @else {
+            <button type="button" class="vp-ghost" [disabled]="procesando() === pedido.id"
+              (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
+            @if (requiereVerificacionPago(pedido)) {
+              <span class="vp-waiting">Confirma el ingreso desde tu Nequi para aceptar</span>
+            } @else {
+              <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+                (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+            }
+          }
+        } @else if (pedido.estado === 'confirmado') {
+          <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+            (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>
+        } @else if (pedido.estado === 'enviado') {
+          <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+            (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar entregado</button>
+        }
+        <button type="button" class="vp-ghost" (click)="cerrarDetalle()">Cerrar</button>
+        @if (puedeEliminar(pedido)) {
+          <button type="button" class="vp-danger" (click)="pedirEliminar(pedido)">Eliminar</button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (pedidoAEliminar(); as pedido) {
+  <div class="modal-backdrop" (click)="cancelarEliminar()">
+    <div class="modal-content-pro vp-confirm-modal" (click)="$event.stopPropagation()">
+      <div class="vp-confirm-icon">🗑️</div>
+      <h3>¿Eliminar el pedido #{{ pedido.id }}?</h3>
+      <p>Esta acción no se puede deshacer. El pedido desaparecerá de tu historial.</p>
+      <div class="modal-footer center">
+        <button type="button" class="vp-ghost" (click)="cancelarEliminar()">Cancelar</button>
+        <button type="button" class="vp-danger" [disabled]="eliminando() === pedido.id" (click)="confirmarEliminar()">
+          {{ eliminando() === pedido.id ? 'Eliminando…' : 'Sí, eliminar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

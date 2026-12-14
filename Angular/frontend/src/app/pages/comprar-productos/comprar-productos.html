@@ -1,6 +1,83 @@
 <app-navbar></app-navbar>
 
 <main class="container page-top">
+  <!-- Selector de vistas para vendedores: tienda normal / panel de gestión -->
+  @if (puedeGestionarTienda) {
+    <div class="seller-view-switch">
+      <div class="svs-tabs" role="tablist" aria-label="Vista de la tienda">
+        <button
+          type="button"
+          role="tab"
+          class="svs-tab"
+          [class.active]="vistaVendedor() === 'tienda'"
+          [attr.aria-selected]="vistaVendedor() === 'tienda'"
+          (click)="cambiarVistaVendedor('tienda')">
+          <span class="svs-ic">🛍️</span>
+          <span class="svs-txt">
+            <strong>Comprar</strong>
+            <small>Explorar tienda</small>
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="svs-tab"
+          [class.active]="vistaVendedor() === 'panel'"
+          [attr.aria-selected]="vistaVendedor() === 'panel'"
+          (click)="cambiarVistaVendedor('panel')">
+          <span class="svs-ic">🏪</span>
+          <span class="svs-txt">
+            <strong>Mi tienda</strong>
+            <small>Gestionar ventas</small>
+          </span>
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (puedeGestionarTienda && vistaVendedor() === 'panel') {
+    <!-- ============ PANEL DE GESTIÓN DEL VENDEDOR ============ -->
+    <section class="seller-panel fade-in">
+      <header class="seller-panel-head">
+        <div>
+          <span class="tag-dark">Panel del vendedor</span>
+          <h1>Gestión de tu negocio</h1>
+          <p class="subtitle-dark">Administra tus productos y los pedidos que recibiste, sin salir de la tienda.</p>
+        </div>
+      </header>
+
+      <nav class="seller-panel-nav" role="tablist" aria-label="Secciones del panel">
+        <button
+          type="button"
+          role="tab"
+          class="spn-tab"
+          [class.active]="seccionPanel() === 'productos'"
+          [attr.aria-selected]="seccionPanel() === 'productos'"
+          (click)="seccionPanel.set('productos')">
+          <span class="spn-ic">📦</span> Productos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="spn-tab"
+          [class.active]="seccionPanel() === 'pedidos'"
+          [attr.aria-selected]="seccionPanel() === 'pedidos'"
+          (click)="seccionPanel.set('pedidos')">
+          <span class="spn-ic">🧾</span> Pedidos
+        </button>
+      </nav>
+
+      @if (seccionPanel() === 'productos') {
+        <app-vendedor-productos [embedded]="true"></app-vendedor-productos>
+      } @else {
+        <app-vendedor-pedidos></app-vendedor-pedidos>
+      }
+
+      <p class="seller-panel-note">
+        🔒 Cada operación se valida en el servidor: sólo puedes gestionar los productos y pedidos de tu propia tienda.
+      </p>
+    </section>
+  } @else {
   <header class="page-header">
     <div class="header-content">
       <span class="tag">Tienda LiveMarket</span>
@@ -444,6 +521,7 @@
         }
       </div>
     </div>
+  }
   }
 </main>
 

@@ -8,6 +8,8 @@ import { ProductosService, Producto } from '../../services/productos.service';
 import { CategoriasService, Categoria } from '../../services/categorias.service';
 import { PedidosService, PagoVendedor } from '../../services/pedidos.service';
 import { ToastService } from '../../services/toast.service';
+import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
+import { VendedorPedidosComponent } from '../vendedor-pedidos/vendedor-pedidos';
 import { Router } from '@angular/router';
 
 interface ItemCarrito {
@@ -25,7 +27,7 @@ interface GrupoEmpresa {
 @Component({
   selector: 'app-comprar-productos',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent, FooterComponent],
+  imports: [CommonModule, FormsModule, NavbarComponent, FooterComponent, VendedorProductosComponent, VendedorPedidosComponent],
   templateUrl: './comprar-productos.html',
   styleUrl: './comprar-productos.css'
 })
@@ -45,6 +47,21 @@ export class ComprarProductosComponent implements OnInit {
   mostrarCheckout = signal(false);
   // La transferencia se realiza y se reporta en la revisión antes de crear el pedido.
   pasoCheckout = signal<'datos' | 'revision' | 'pago'>('datos');
+
+  // Modo vendedor: alterna entre la tienda normal ('tienda') y el panel de
+  // gestión de su propio negocio ('panel'). Los compradores nunca ven el panel.
+  vistaVendedor = signal<'tienda' | 'panel'>('tienda');
+  // Sección activa dentro del panel de gestión.
+  seccionPanel = signal<'productos' | 'pedidos'>('productos');
+
+  /** El selector de vistas y el panel sólo se ofrecen a un vendedor autenticado. */
+  get puedeGestionarTienda(): boolean {
+    return this.auth.isLoggedIn() && this.auth.esVendedorVista();
+  }
+
+  cambiarVistaVendedor(vista: 'tienda' | 'panel'): void {
+    this.vistaVendedor.set(vista);
+  }
 
   cuentasPagoVendedores = signal<Record<string, PagoVendedor>>({});
   cargandoCuentasPago = signal(false);
