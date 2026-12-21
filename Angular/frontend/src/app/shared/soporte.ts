@@ -35,13 +35,22 @@ export function mensajeSoporteBloqueo(
   ].join('\n');
 }
 
-/** Enlace `mailto:` con el caso del vendedor prellenado. */
+/**
+ * Enlace para redactar el correo en la web (Gmail). Se usa esta versión y no
+ * `mailto:` porque `mailto:` no hace nada en dispositivos sin una app de correo
+ * configurada; un enlace https siempre abre algo.
+ */
 export function enlaceCorreoSoporte(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
   motivo: string | null
 ): string {
   const cuerpo = mensajeSoporteBloqueo(usuario, motivo);
-  return `mailto:${SOPORTE_EMAIL}?subject=${encodeURIComponent(ASUNTO_BLOQUEO)}&body=${encodeURIComponent(cuerpo)}`;
+  return (
+    'https://mail.google.com/mail/?view=cm&fs=1' +
+    `&to=${encodeURIComponent(SOPORTE_EMAIL)}` +
+    `&su=${encodeURIComponent(ASUNTO_BLOQUEO)}` +
+    `&body=${encodeURIComponent(cuerpo)}`
+  );
 }
 
 /** Enlace de WhatsApp (wa.me) con el caso del vendedor prellenado. */

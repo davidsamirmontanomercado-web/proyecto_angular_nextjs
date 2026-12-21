@@ -24,7 +24,7 @@
       </div>
 
       <div class="soporte-opciones">
-        <a class="soporte-opcion es-correo" [href]="enlaceCorreo()">
+        <a class="soporte-opcion es-correo" [href]="enlaceCorreo()" target="_blank" rel="noopener">
           <span class="op-icono" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" stroke-linejoin="round">
@@ -34,7 +34,7 @@
           </span>
           <span class="op-textos">
             <strong>Enviar correo</strong>
-            <small>{{ correo }}</small>
+            <small>{{ correo }} · se abre Gmail</small>
           </span>
           <span class="op-accion">Abrir</span>
         </a>
