@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cors, requireUser, mapErrorBD, leerCuerpoJson } from '@/lib/api/http';
+import { leerRolDeUsuario } from '@/lib/api/rol';
 import { createAdminSupabase } from '@/lib/supabase/server';
 
 const CORS = cors('GET, PATCH, OPTIONS');
@@ -56,7 +57,6 @@ export async function GET(request: Request) {
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
 
   const userId = auth.usuario.id;
-  const rol = auth.usuario.user_metadata?.rol || 'comprador';
 
   try {
     // 1. Obtener datos básicos del usuario y su rol real de la tabla
@@ -72,8 +72,14 @@ export async function GET(request: Request) {
       return CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500);
     }
 
-    // El rol real es el de la tabla, cayendo a la metadata si no existe en la tabla
-    const rolReal = usuario?.rol || auth.usuario.user_metadata?.rol || 'comprador';
+    // El rol de negocio SIEMPRE proviene de la tabla `usuarios` (fuente de
+    // verdad). No se cae a la metadata de Auth. Si no hay fila, se resuelve
+    // como 'comprador' (cuenta sin perfil de negocio).
+    const lecturaRol = await leerRolDeUsuario(auth.db, userId);
+    if (!lecturaRol.ok) {
+      return CORS.json(request, { error: lecturaRol.mensaje }, 503);
+    }
+    const rolReal = lecturaRol.rol;
 
     // 2. Obtener estadísticas según el rol
     let stats = {
@@ -168,30 +174,15 @@ export async function PATCH(request: Request) {
   try {
     const admin = await createAdminSupabase();
 
-    // Rol confiable: se combinan SOLO las fuentes que el titular no puede
-    // modificar desde el cliente (la fila propia en public.usuarios y
-    // app_metadata). user_metadata se ignora porque el propio usuario puede
-    // editarla y por tanto no sirve para autorizar.
-    const { data: filaUsuario, error: rolError } = await admin
-      .from('usuarios')
-      .select('rol')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (rolError) {
-      const mapped = mapErrorBD(rolError);
-      return CORS.json(request, { error: mapped?.mensaje || 'No se pudo validar tu cuenta.' }, mapped?.status || 500);
+    // Rol de negocio REAL desde public.usuarios (fuente de verdad). No se usa
+    // app_metadata ni user_metadata: el rol de autorización vive en la tabla.
+    const lecturaRol = await leerRolDeUsuario(admin, userId);
+    if (!lecturaRol.ok) {
+      return CORS.json(request, { error: lecturaRol.mensaje }, 503);
     }
-
-    const rolTabla = typeof filaUsuario?.rol === 'string' ? filaUsuario.rol : '';
-    const rolAppMetadata =
-      typeof auth.usuario.app_metadata?.rol === 'string' ? auth.usuario.app_metadata.rol : '';
-    // Basta con que una de las dos fuentes confiables confirme el rol de vendedor.
-    // Ambas son de escritura exclusiva del servidor, así que aceptar cualquiera de
-    // las dos tolera cuentas promovidas antes de quedar sincronizadas sin abrir la
-    // puerta a suplantaciones. Un comprador (ninguna fuente lo marca vendedor)
-    // sigue recibiendo 403.
-    const esVendedor = rolTabla === 'vendedor' || rolAppMetadata === 'vendedor';
+    // Sólo una cuenta cuyo `usuarios.rol` sea 'vendedor' puede escribir el
+    // perfil del negocio. Un comprador (o una cuenta sin fila) recibe 403.
+    const esVendedor = lecturaRol.rol === 'vendedor';
 
     // 1. Datos básicos editables (nombre). El resto de campos sensibles (rol, id,
     // tipo_cuenta, estado de aprobación/verificación, permisos administrativos y

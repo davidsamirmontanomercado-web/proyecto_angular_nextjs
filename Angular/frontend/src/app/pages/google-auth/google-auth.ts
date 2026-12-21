@@ -96,7 +96,7 @@ export default class GoogleAuthComponent implements OnInit {
     }
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     try {
       const q = this.route.snapshot.queryParamMap;
       const userB64 = q.get('user');
@@ -145,6 +145,10 @@ export default class GoogleAuthComponent implements OnInit {
       }
 
       this.toast.ok(`¡Bienvenido, ${user.nombre}!`);
+
+      // Refresca el rol real desde el backend (public.usuarios) antes de
+      // decidir el destino, para no depender de un valor de sesión obsoleto.
+      await this.auth.sincronizarRol();
 
       const destino = this.auth.rutaInicio();
       setTimeout(() => {

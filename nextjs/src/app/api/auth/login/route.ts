@@ -1,4 +1,5 @@
-import { cors } from '@/lib/api/http';
+import { cors, crearClienteDeUsuario } from '@/lib/api/http';
+import { leerRolDeUsuario } from '@/lib/api/rol';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 // Reutiliza la misma allowlist que el resto de rutas (sin `*`).
@@ -52,6 +53,14 @@ export async function POST(request: Request) {
     const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
     const hasActiveMFA = !factorsError && factors && factors.all.some(f => f.status === 'verified');
 
+    // Rol de negocio REAL: se consulta en public.usuarios con el token del
+    // propio usuario (RLS activo). Nunca se lee de la metadata de Auth.
+    const lecturaRol = await leerRolDeUsuario(
+      crearClienteDeUsuario(session.access_token),
+      user.id
+    );
+    const rol = lecturaRol.ok ? lecturaRol.rol : 'comprador';
+
     // Configuración profesional de cookies basada en "Recordarme"
     const expiresIn = rememberMe ? 60 * 60 * 24 * 30 : session.expires_in;
     const cookieOptions = {
@@ -68,6 +77,7 @@ export async function POST(request: Request) {
         message: hasActiveMFA ? 'MFA_REQUIRED' : 'Login exitoso',
         user: user,
         session: session,
+        rol: rol,
         mfaRequired: hasActiveMFA,
         factors: hasActiveMFA ? factors.all.filter(f => f.status === 'verified') : []
       },

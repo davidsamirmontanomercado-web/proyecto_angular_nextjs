@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
-import { getCurrentUser } from '@/lib/supabase/server';
+import { createServerSupabase, getCurrentUser } from '@/lib/supabase/server';
 import GoogleButton from './google-button';
 
 function getAngularUrl(): string {
@@ -66,12 +66,24 @@ export default async function GoogleLoginPage({
     const at = cookieStore.get('sb-access-token')?.value || '';
     const rt = cookieStore.get('sb-refresh-token')?.value || '';
 
-    // El rol real viene en la metadata si ya existe; para un alta nueva vía
-    // Google se asigna 'comprador' por defecto.
-    const rolUsuario =
-      typeof user?.user_metadata?.rol === 'string' && user.user_metadata.rol
-        ? user.user_metadata.rol
-        : 'comprador';
+    // El rol de negocio se lee SIEMPRE de public.usuarios (fuente de verdad).
+    // NUNCA de user_metadata (editable por el titular). Si no se puede leer, se
+    // usa 'comprador' como valor neutro; el frontend Angular vuelve a
+    // sincronizarlo con /api/auth/me antes de navegar.
+    let rolUsuario = 'comprador';
+    try {
+      const supabase = await createServerSupabase();
+      const { data: fila } = await supabase
+        .from('usuarios')
+        .select('rol')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (typeof fila?.rol === 'string' && fila.rol.trim()) {
+        rolUsuario = fila.rol.trim().toLowerCase();
+      }
+    } catch {
+      // Se mantiene 'comprador'; el rol real se confirma en el backend.
+    }
 
     const angularUser = {
       id: user.id,

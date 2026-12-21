@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
-import { createServerSupabase, authCookieOptions } from '@/lib/supabase/server';
-import { getAllowedOrigins, getBaseUrl } from '@/lib/api/http';
+import { createServerSupabase, createAdminSupabase, authCookieOptions } from '@/lib/supabase/server';
+import { getAllowedOrigins, getBaseUrl, crearClienteDeUsuario } from '@/lib/api/http';
+import { leerRolDeUsuario } from '@/lib/api/rol';
 
 function readCookie(request: Request, name: string): string | null {
   const header = request.headers.get('cookie');
@@ -128,12 +129,37 @@ export async function GET(request: Request) {
       return NextResponse.redirect(recoveryUrl);
     }
 
-    // El rol real viene en la metadata si ya existe; para un alta nueva vía
-    // Google se asigna 'comprador' por defecto.
-    const rolUsuario =
-      typeof user?.user_metadata?.rol === 'string' && user.user_metadata.rol
-        ? user.user_metadata.rol
-        : 'comprador';
+    // Provisiona el perfil de negocio si aún no existe (p. ej. primer alta vía
+    // Google). Es idempotente y NUNCA sobrescribe una fila existente: sólo crea
+    // el registro por defecto 'comprador' cuando falta, para que `public.usuarios`
+    // sea la fuente de verdad también para las cuentas OAuth.
+    if (user?.id) {
+      try {
+        const admin = await createAdminSupabase();
+        await admin.from('usuarios').upsert(
+          {
+            id: user.id,
+            correo: user.email,
+            nombre:
+              (user.user_metadata?.full_name as string) ||
+              (user.user_metadata?.name as string) ||
+              (user.email ? user.email.split('@')[0] : 'Usuario'),
+            rol: 'comprador',
+            tipo_cuenta: 'comprador'
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+      } catch (provisionErr) {
+        console.warn('[OAuth Callback] No se pudo provisionar el perfil en usuarios:', provisionErr);
+      }
+    }
+
+    // El rol de negocio SIEMPRE se lee de public.usuarios (no de la metadata).
+    const lecturaRol = await leerRolDeUsuario(
+      crearClienteDeUsuario(access_token),
+      user.id
+    );
+    const rolUsuario = lecturaRol.ok ? lecturaRol.rol : 'comprador';
 
     const angularUser = {
       id: user?.id,

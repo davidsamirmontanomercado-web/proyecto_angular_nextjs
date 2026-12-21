@@ -300,6 +300,43 @@ export class AuthService {
     this.tokenSignal.set(null);
   }
 
+  /** Actualiza el rol del usuario en memoria y en `localStorage`. */
+  private aplicarRol(rol: UserRole) {
+    const user = this.currentUser();
+    if (!user || user.rol === rol) return;
+    const actualizado: User = { ...user, rol };
+    try {
+      localStorage.setItem(this.KEY_USER, JSON.stringify(actualizado));
+    } catch {
+      // almacenamiento no disponible: el rol vive sólo en memoria.
+    }
+    this.currentUser.set(actualizado);
+  }
+
+  /**
+   * Consulta el rol REAL al backend (GET /api/auth/me) y sincroniza la sesión
+   * local. Se usa al arrancar la app (recuperar sesión al recargar) y en los
+   * guards de rol, para evitar permisos obsoletos guardados en el navegador.
+   *
+   * Devuelve el rol confirmado por el servidor, o null si no hay sesión o no se
+   * pudo consultar (p. ej. error de red). La autorización definitiva de cada
+   * endpoint la impone siempre el servidor.
+   */
+  async sincronizarRol(): Promise<UserRole | null> {
+    if (!this.getToken() && !this.hayRefreshToken()) return null;
+    try {
+      const res: any = await firstValueFrom(
+        this.http.get(`${this.backendUrl}/api/auth/me`)
+      );
+      const rol = AuthService.normalizarRol(res?.data?.rol);
+      this.aplicarRol(rol);
+      return rol;
+    } catch (e) {
+      console.warn('[AuthService.sincronizarRol] No se pudo consultar el rol al servidor:', e);
+      return null;
+    }
+  }
+
   /**
    * Elimina el override manual `lm_backend_url`.
    *
@@ -451,7 +488,8 @@ export class AuthService {
         id: rawUser.id,
         nombre: data.nombre,
         correo: rawUser.email || data.correo,
-        rol: data.rol,
+        // El rol lo fija el servidor (public.usuarios), no lo que pida el cliente.
+        rol: AuthService.normalizarRol(rawUser.rol),
         createdAt: Date.now(),
       };
 
@@ -479,8 +517,24 @@ export class AuthService {
         })
       );
 
+      // El rol lo entrega el backend tras consultar `public.usuarios` (fuente
+      // de verdad). Nunca se usa la metadata del titular.
+      const rolServidor = AuthService.normalizarRol(body?.rol);
+
       if (body.mfaRequired) {
-        this.setSession(body.user, body.session?.access_token, body.session?.refresh_token);
+        const rawMfa = body?.user || body?.session?.user || null;
+        const mfaUser: User = {
+          id: rawMfa?.id,
+          nombre:
+            rawMfa?.user_metadata?.nombre ||
+            rawMfa?.user_metadata?.full_name ||
+            (rawMfa?.email ? rawMfa.email.split('@')[0] : correo),
+          correo: rawMfa?.email || correo,
+          rol: rolServidor,
+          createdAt: rawMfa?.created_at ? new Date(rawMfa.created_at).getTime() : Date.now(),
+          provider: 'local',
+        };
+        this.setSession(mfaUser, body.session?.access_token, body.session?.refresh_token);
         return { ok: true, mfaRequired: true, factors: body.factors };
       }
 
@@ -499,7 +553,7 @@ export class AuthService {
           rawUser.user_metadata?.name ||
           rawUser.email.split('@')[0],
         correo: rawUser.email,
-        rol: AuthService.normalizarRol(rawUser.user_metadata?.rol),
+        rol: rolServidor,
         createdAt: rawUser.created_at ? new Date(rawUser.created_at).getTime() : Date.now(),
         provider: 'local',
       };
@@ -797,8 +851,12 @@ export const guestGuard: CanActivateFn = () => {
 
 // --- Role Guards ---
 
+// Guard de rol que verifica contra el backend (fuente de verdad) antes de
+// permitir la navegación: un rol manipulado en localStorage no abre secciones
+// que no correspondan. Si el backend no responde, se usa el rol local como
+// respaldo (la autorización definitiva la impone siempre el servidor).
 export const roleGuard = (rolesPermitidos: UserRole[]): CanActivateFn => {
-  return () => {
+  return async () => {
     const auth = inject(AuthService);
     const router = inject(Router);
     const toast = inject(ToastService);
@@ -808,8 +866,9 @@ export const roleGuard = (rolesPermitidos: UserRole[]): CanActivateFn => {
       return false;
     }
 
-    const user = auth.currentUser();
-    if (user && rolesPermitidos.includes(user.rol)) {
+    const rolServidor = await auth.sincronizarRol();
+    const rolEfectivo = rolServidor ?? auth.currentUser()?.rol;
+    if (rolEfectivo && rolesPermitidos.includes(rolEfectivo)) {
       return true;
     }
 
@@ -819,6 +878,29 @@ export const roleGuard = (rolesPermitidos: UserRole[]): CanActivateFn => {
   };
 };
 
-export const adminGuard: CanActivateFn = roleGuard(['administrador']);
+// El guard de administrador verifica el rol contra el backend (fuente de
+// verdad) antes de permitir el acceso: un rol manipulado en localStorage no
+// abre el panel de administración. Si el backend no responde, se usa el rol
+// local como respaldo (la autorización de cada endpoint la impone el servidor).
+export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const toast = inject(ToastService);
+
+  if (!auth.isLoggedIn()) {
+    router.navigateByUrl('/login');
+    return false;
+  }
+
+  const rolServidor = await auth.sincronizarRol();
+  const rolEfectivo = rolServidor ?? auth.currentUser()?.rol;
+
+  if (rolEfectivo === 'administrador') return true;
+
+  toast.err('No tienes permisos para acceder a esta sección.');
+  router.navigateByUrl(auth.rutaInicio());
+  return false;
+};
+
 export const vendedorGuard: CanActivateFn = roleGuard(['vendedor', 'administrador']);
 export const compradorGuard: CanActivateFn = roleGuard(['comprador', 'administrador']);

@@ -1,4 +1,5 @@
 import { cors, requireUser, leerCuerpoJson } from '@/lib/api/http';
+import { leerRolDeUsuario } from '@/lib/api/rol';
 
 const CORS = cors('POST, GET, OPTIONS');
 
@@ -32,7 +33,13 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
 
-  if (auth.usuario.user_metadata?.rol === 'vendedor') {
+  // El rol se determina con la tabla `usuarios` (fuente de verdad), no con la
+  // metadata de Auth.
+  const lecturaRol = await leerRolDeUsuario(auth.db, auth.usuario.id);
+  if (!lecturaRol.ok) {
+    return CORS.json(request, { error: lecturaRol.mensaje }, 503);
+  }
+  if (lecturaRol.rol === 'vendedor' || lecturaRol.rol === 'administrador') {
     return CORS.json(request, { error: 'Ya eres vendedor.' }, 400);
   }
 

@@ -203,15 +203,9 @@ export class AdminUsuariosComponent implements OnInit {
   }
 
   rolEfectivo(u: UsuarioAdmin): UserRole {
-    // Intentamos obtener el valor de cualquier columna disponible
-    // Si cualquiera de los campos dice vendedor, entonces es vendedor.
-    const rAuth = String(u.rol || '').toLowerCase().trim();
-    const rDB = String(u.tipo_cuenta || '').toLowerCase().trim();
-    
-    if (rAuth === 'vendedor' || rDB === 'vendedor') return 'vendedor';
-    if (rAuth === 'administrador' || rAuth === 'admin' || rDB === 'administrador' || rDB === 'admin') return 'administrador';
-    
-    return 'comprador';
+    // La fuente de verdad es `rol`, que el backend entrega desde public.usuarios
+    // ya normalizado. `tipo_cuenta` se mantiene por compatibilidad visual.
+    return AuthService.normalizarRol(u.rol);
   }
 
   etiquetaRol(val: any): string {

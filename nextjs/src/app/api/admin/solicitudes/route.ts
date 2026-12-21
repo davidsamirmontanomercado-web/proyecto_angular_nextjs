@@ -87,16 +87,13 @@ export async function PATCH(request: Request) {
       // Crear perfil empresarial si no existe
       await admin.from('perfiles_empresariales').upsert({ usuario_id: usuarioId });
 
-      // Sincronizar la metadata de Auth. Se escribe el rol tanto en user_metadata
-      // (para que la interfaz lo muestre al iniciar sesión) como en app_metadata
-      // (fuente que el titular no puede modificar y que usan las validaciones
-      // del backend). Mantenerlas sincronizadas evita que un vendedor válido
-      // reciba 403 por leer un rol desactualizado.
+      // Sincronizar `app_metadata.rol` (sólo la puede escribir el servidor).
+      // `public.usuarios.rol` ya se actualizó arriba y es la FUENTE DE VERDAD
+      // para la autorización. No se escribe el rol en `user_metadata` porque el
+      // titular puede editarla y no debe contener datos de autoridad.
       const { data: userObj } = await admin.auth.admin.getUserById(usuarioId);
-      const metadataUsuario = userObj?.user?.user_metadata ?? {};
       const metadataApp = userObj?.user?.app_metadata ?? {};
       await admin.auth.admin.updateUserById(usuarioId, {
-        user_metadata: { ...metadataUsuario, rol: 'vendedor' },
         app_metadata: { ...metadataApp, rol: 'vendedor' }
       });
     }

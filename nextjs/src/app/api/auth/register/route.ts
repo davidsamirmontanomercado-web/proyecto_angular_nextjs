@@ -36,7 +36,9 @@ export async function POST(request: Request) {
       email,
       password,
       email_confirm: true,
-      user_metadata: { nombre, rol }
+      // El rol NO se guarda en `user_metadata` (es editable por el titular y no
+      // es fuente de autoridad). El rol de negocio vive en `public.usuarios`.
+      user_metadata: { nombre }
     });
 
     if (adminError) {

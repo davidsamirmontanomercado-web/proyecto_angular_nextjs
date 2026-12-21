@@ -15,6 +15,13 @@ export class App {
   private auth = inject(AuthService);
 
   constructor() {
+    // Al abrir/recargar la app: si hay sesión, se refresca el rol real desde el
+    // backend (fuente de verdad) para no arrastrar permisos obsoletos guardados
+    // en localStorage. Se lanza sin bloquear el arranque.
+    if (this.auth.isLoggedIn()) {
+      void this.auth.sincronizarRol();
+    }
+
     // Refleja en el <body> el tema de la vista activa (vendedor / comprador /
     // administrador) para que las variables CSS de acento cambien según el rol.
     // Sin sesión no se aplica ninguna vista: las páginas públicas quedan neutras.

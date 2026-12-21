@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { createServerSupabase, getSupabaseEnv } from '@/lib/supabase/server';
+import { leerRolDeUsuario } from '@/lib/api/rol';
 
 // Misma lista de orígenes que ya usan las rutas de transmisiones y categorías.
 export function getAllowedOrigins(): string[] {
@@ -144,9 +145,16 @@ export async function requireUser(request: Request): Promise<AuthResult> {
 }
 
 /**
- * Exige un rol confiable. Nunca se autoriza usando user_metadata porque el
- * titular puede modificarla desde el cliente; se usa app_metadata o la fila
- * propia en public.usuarios.
+ * Exige un rol confiable para una operación protegida.
+ *
+ * ÚNICA fuente de verdad: la columna `rol` de `public.usuarios`, leída con el
+ * cliente ligado al token del propio usuario (RLS activo). NUNCA se autoriza
+ * con `user_metadata` (la edita el titular), con `app_metadata`, ni con ningún
+ * valor enviado por el cliente (localStorage, cuerpo, query, cabecera).
+ *
+ * Si el UUID autenticado no tiene fila en `usuarios`, la operación se rechaza:
+ * una identidad de Auth sin perfil de negocio no puede ejecutar acciones
+ * protegidas.
  */
 export async function requireRole(
   auth: AuthResult,
@@ -154,30 +162,21 @@ export async function requireRole(
 ): Promise<{ ok: boolean; status: number; mensaje: string }> {
   if (!auth.ok) return auth;
 
-  let rolUsuario =
-    typeof auth.usuario.app_metadata?.rol === 'string'
-      ? auth.usuario.app_metadata.rol
-      : '';
-
-  if (!rolUsuario) {
-    const { data, error } = await auth.db
-      .from('usuarios')
-      .select('rol')
-      .eq('id', auth.usuario.id)
-      .maybeSingle();
-
-    if (error) {
-      console.error('[requireRole] No se pudo consultar el rol aprobado:', error);
-      return {
-        ok: false,
-        status: 503,
-        mensaje: 'No se pudo verificar el rol de tu cuenta. Intenta de nuevo.'
-      };
-    }
-    rolUsuario = typeof data?.rol === 'string' ? data.rol : '';
+  const lectura = await leerRolDeUsuario(auth.db, auth.usuario.id);
+  if (!lectura.ok) {
+    return { ok: false, status: 503, mensaje: lectura.mensaje };
   }
 
-  if (!rolesPermitidos.includes(rolUsuario)) {
+  if (!lectura.existeRegistro) {
+    return {
+      ok: false,
+      status: 403,
+      mensaje:
+        'Acceso denegado: tu cuenta no tiene un perfil de negocio registrado. Contacta a soporte.'
+    };
+  }
+
+  if (!rolesPermitidos.includes(lectura.rol)) {
     return {
       ok: false,
       status: 403,

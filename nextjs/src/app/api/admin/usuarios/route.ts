@@ -1,4 +1,5 @@
 import { cors, requireUser, requireRole, leerCuerpoJson, UUID_RE } from '@/lib/api/http';
+import { normalizarRol } from '@/lib/api/rol';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { eliminarSala, leerConfigLiveKit } from '@/lib/livekit/server';
 
@@ -26,7 +27,10 @@ export async function GET(request: Request) {
 
     const admin = await createAdminSupabase();
 
-    // 1. Obtenemos los usuarios de la tabla pública (para nombre, fecha, etc.)
+    // La tabla `usuarios` es la FUENTE DE VERDAD del rol. Antes se cruzaba con
+    // la metadata de Auth (app_metadata) y se combinaban ambas, lo que producía
+    // discrepancias entre el rol mostrado y el almacenado. Ahora sólo se usa
+    // `usuarios.rol` (normalizado).
     const { data: dbUsers, error: dbError } = await admin
       .from('usuarios')
       .select('id, nombre, correo, rol, tipo_cuenta, fecha_registro, tienda_bloqueada, tienda_bloqueo_motivo, tienda_bloqueada_at')
@@ -37,54 +41,27 @@ export async function GET(request: Request) {
       return CORS.json(request, { error: `Error DB: ${dbError.message}` }, 500);
     }
 
-    // 2. Obtenemos los usuarios de Auth (fuente de verdad del ROL)
-    // Aumentamos el límite para asegurarnos de encontrar a todos los usuarios en la lista
-    const { data: authUsers, error: authError } = await admin.auth.admin.listUsers({
-      perPage: 1000
+    const data = (dbUsers || []).map((u) => {
+      const rol = normalizarRol(u.rol);
+      return { ...u, rol, tipo_cuenta: rol };
     });
 
-    if (authError) {
-      console.warn('[Admin Usuarios GET] Error listando Auth Users, se usará solo DB:', authError);
+    // Conteo informativo de cuentas en Auth (NO determina el rol).
+    let authUsersCount = 0;
+    try {
+      const { data: authUsers, error: authError } = await admin.auth.admin.listUsers({ perPage: 1000 });
+      if (authError) {
+        console.warn('[Admin Usuarios GET] No se pudo contar usuarios de Auth:', authError);
+      } else {
+        authUsersCount = authUsers?.users?.length || 0;
+      }
+    } catch (countErr) {
+      console.warn('[Admin Usuarios GET] Error contando usuarios de Auth:', countErr);
     }
-
-    // 3. Cruzamos los datos: el ROL de Auth (app_metadata) es la fuente de verdad definitiva
-    const data = await Promise.all((dbUsers || []).map(async (u) => {
-      let aUser = authUsers?.users?.find(au => au.id === u.id);
-
-      // Si no está en la lista, lo buscamos individualmente
-      if (!aUser) {
-        const { data: specificUser } = await admin.auth.admin.getUserById(u.id);
-        if (specificUser?.user) {
-          aUser = specificUser.user;
-        }
-      }
-
-      // Sólo usamos fuentes de rol administradas por el servidor.
-      const rolAuthApp = aUser?.app_metadata?.rol;
-      const rolDB = u.rol;
-
-      const fuentes = [rolAuthApp, rolDB]
-        .filter(f => f !== null && f !== undefined && String(f).length > 0)
-        .map(f => String(f).toLowerCase().trim());
-
-      let rolFinal = 'comprador';
-
-      if (fuentes.some(f => f === 'administrador' || f === 'admin')) {
-        rolFinal = 'administrador';
-      } else if (fuentes.some(f => f === 'vendedor')) {
-        rolFinal = 'vendedor';
-      }
-
-      return {
-        ...u,
-        rol: rolFinal,
-        tipo_cuenta: rolFinal
-      };
-    }));
 
     console.log(`[Admin Usuarios GET] Total usuarios procesados: ${data.length}`);
 
-    const response = CORS.json(request, { data, auth_users_count: authUsers?.users?.length || 0 }, 200);
+    const response = CORS.json(request, { data, auth_users_count: authUsersCount }, 200);
     // Forzamos al navegador y a cualquier proxy a NO cachear la lista de usuarios
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     response.headers.set('Pragma', 'no-cache');
@@ -98,9 +75,9 @@ export async function GET(request: Request) {
   }
 }
 
-// Cambia el rol de un usuario. Requiere `service_role` porque hay que tocar
-// tanto `public.usuarios.rol` como la metadata de `auth.users`, que es la fuente
-// del rol para las políticas RLS y para `requireRole`.
+// Cambia el rol de un usuario. La fuente de verdad es `public.usuarios.rol`;
+// además se sincroniza `app_metadata.rol` como espejo de compatibilidad (sólo el
+// servidor la puede escribir). Requiere `service_role` para escribir en Auth.
 export async function PATCH(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
@@ -276,13 +253,14 @@ export async function PATCH(request: Request) {
       return CORS.json(request, { error: 'El usuario no tiene un correo electrónico asociado en el sistema de autenticación.' }, 400);
     }
 
-    // 2. Actualizar metadata en auth.users (fuente de verdad para RLS y JWT)
-    console.log(`[Admin Usuarios PATCH] Actualizando metadata en Auth para: ${email}...`);
+    // 2. Sincronizar `app_metadata.rol` (sólo el servidor puede escribirla).
+    //    `public.usuarios.rol` es la fuente de verdad para la autorización; esta
+    //    metadata se mantiene como espejo de compatibilidad. NO se escribe el rol
+    //    en `user_metadata` porque el propio titular puede editarla y no debe
+    //    contener datos de autoridad.
+    console.log(`[Admin Usuarios PATCH] Sincronizando metadata en Auth para: ${email}...`);
 
-    // IMPORTANTE: Actualizamos app_metadata y user_metadata por separado si es necesario, 
-    // pero aquí lo intentamos en una sola llamada limpia.
-    const { data: authUpdateData, error: authError } = await admin.auth.admin.updateUserById(id, {
-      user_metadata: { ...userMetadata, rol: rol },
+    const { error: authError } = await admin.auth.admin.updateUserById(id, {
       app_metadata: { ...appMetadata, rol: rol }
     });
 
