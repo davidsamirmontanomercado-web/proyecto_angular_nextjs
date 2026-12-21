@@ -1,0 +1,39 @@
+<div class="bloqueo">
+  <div class="bloqueo-card fade-in">
+    <div class="bloqueo-icono" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" />
+        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+      </svg>
+    </div>
+
+    <span class="bloqueo-etiqueta">Cuenta suspendida</span>
+    <h1 class="bloqueo-titulo">Tu tienda está bloqueada</h1>
+    <p class="bloqueo-texto">
+      Mientras la tienda esté bloqueada no puedes publicar productos, iniciar
+      transmisiones, gestionar pedidos ni acceder al panel.
+    </p>
+
+    @if (auth.tiendaBloqueoMotivo(); as motivo) {
+      <div class="bloqueo-motivo">
+        <span>Motivo</span>
+        <strong>{{ motivo }}</strong>
+      </div>
+    }
+
+    <p class="bloqueo-ayuda">
+      Si crees que es un error, contacta a soporte para revisar tu caso.
+    </p>
+
+    <button type="button" class="bloqueo-salir" (click)="auth.logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 17l5-5-5-5" />
+        <path d="M20 12H9" />
+        <path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" />
+      </svg>
+      Cerrar sesión
+    </button>
+  </div>
+</div>

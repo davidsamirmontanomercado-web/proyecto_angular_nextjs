@@ -947,3 +947,25 @@ export const adminGuard: CanActivateFn = async () => {
 
 export const vendedorGuard: CanActivateFn = roleGuard(['vendedor', 'administrador']);
 export const compradorGuard: CanActivateFn = roleGuard(['comprador', 'administrador']);
+
+/** Ruta de la pantalla de bloqueo a la que se redirige al vendedor suspendido. */
+export const TIENDA_BLOQUEADA_PATH = '/tienda-bloqueada';
+
+/**
+ * Bloqueo total para el vendedor cuya tienda fue suspendida: cualquier intento de
+ * navegar a una página de la aplicación se redirige a la pantalla de bloqueo.
+ *
+ * El estado proviene de `AuthService.tiendaBloqueada()` (alimentado por
+ * `/api/auth/me`). Si aún no se ha sincronizado, el shell de la app (`app.ts`)
+ * completa la redirección en cuanto el estado llega.
+ */
+export const tiendaBloqueadaGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (auth.isLoggedIn() && auth.tiendaBloqueada()) {
+    return router.createUrlTree([TIENDA_BLOQUEADA_PATH]);
+  }
+
+  return true;
+};

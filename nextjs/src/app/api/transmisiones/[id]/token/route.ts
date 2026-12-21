@@ -6,7 +6,7 @@ import {
   type RolLiveKit
 } from '@/lib/livekit/server';
 import type { User } from '@supabase/supabase-js';
-import { consultarBloqueoTienda } from '@/lib/api/tienda';
+import { consultarBloqueoTienda, exigirTiendaActiva } from '@/lib/api/tienda';
 
 // POST /api/transmisiones/[id]/token
 //
@@ -47,6 +47,9 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
 
   const { id } = await params;
   if (!id || !UUID_RE.test(id)) {

@@ -1,9 +1,9 @@
 
 import { Component, effect, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { ToastComponent } from './shared/toast/toast';
 import { AvisoTiendaBloqueadaComponent } from './shared/aviso-tienda-bloqueada/aviso-tienda-bloqueada';
-import { AuthService } from './services/auth.service';
+import { AuthService, TIENDA_BLOQUEADA_PATH } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -14,6 +14,7 @@ import { AuthService } from './services/auth.service';
 })
 export class App {
   private auth = inject(AuthService);
+  private router = inject(Router);
 
   constructor() {
     // Al abrir/recargar la app: si hay sesión, se refresca el rol real desde el
@@ -33,6 +34,20 @@ export class App {
         document.body.setAttribute('data-vista', vista);
       } else {
         document.body.removeAttribute('data-vista');
+      }
+    });
+
+    // Bloqueo total: cuando el estado de la tienda llega de forma asíncrona
+    // (`/api/auth/me`), se expulsa al vendedor a la pantalla de bloqueo aunque
+    // haya entrado a otra página. Al desbloquearse, se le devuelve a su inicio.
+    effect(() => {
+      const bloqueada = this.auth.tiendaBloqueada();
+      const enBloqueo = this.router.url.startsWith(TIENDA_BLOQUEADA_PATH);
+
+      if (bloqueada && !enBloqueo) {
+        void this.router.navigateByUrl(TIENDA_BLOQUEADA_PATH);
+      } else if (!bloqueada && enBloqueo && this.auth.isLoggedIn()) {
+        void this.router.navigateByUrl(this.auth.rutaInicio());
       }
     });
   }

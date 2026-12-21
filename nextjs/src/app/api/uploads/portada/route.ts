@@ -1,4 +1,5 @@
 import { cors, requireUser } from '@/lib/api/http';
+import { exigirTiendaActiva } from '@/lib/api/tienda';
 
 // Subida de la imagen de portada a Supabase Storage (bucket `portadas`).
 //
@@ -28,6 +29,9 @@ export function OPTIONS(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
 
   let form: FormData;
   try {

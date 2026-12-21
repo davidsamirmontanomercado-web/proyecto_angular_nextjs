@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cors, requireUser, mapErrorBD, leerCuerpoJson } from '@/lib/api/http';
+import { exigirTiendaActiva } from '@/lib/api/tienda';
 import { leerRolDeUsuario } from '@/lib/api/rol';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { resolverEmpresaVendedor } from '@/lib/api/empresa';
@@ -158,6 +159,10 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
+
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return CORS.json(request, { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
   }

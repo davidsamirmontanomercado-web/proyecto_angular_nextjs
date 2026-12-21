@@ -1,4 +1,5 @@
 import { cors, requireUser, mapErrorBD } from '@/lib/api/http';
+import { exigirTiendaActiva } from '@/lib/api/tienda';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import {
   enviarAvisoPagoManual,
@@ -19,6 +20,10 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
+
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return CORS.json(request, { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
   }
@@ -91,6 +96,10 @@ export async function PATCH(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
+
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return CORS.json(request, { error: 'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el backend.' }, 503);
   }

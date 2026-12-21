@@ -1,5 +1,6 @@
 import { cors, mapErrorBD, requireUser, UUID_RE } from '@/lib/api/http';
 import { eliminarSala, leerConfigLiveKit } from '@/lib/livekit/server';
+import { exigirTiendaActiva } from '@/lib/api/tienda';
 
 // Transición verificada: (programada | en_vivo) -> cancelada.
 const ESTADOS_CANCELABLES = ['programada', 'en_vivo'];
@@ -21,6 +22,9 @@ export async function POST(
 ) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
 
   const { id } = await params;
   if (!id || !UUID_RE.test(id)) {

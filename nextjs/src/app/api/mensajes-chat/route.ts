@@ -5,6 +5,7 @@ import {
   requireUser,
   UUID_RE
 } from '@/lib/api/http';
+import { exigirTiendaActiva } from '@/lib/api/tienda';
 
 // Columnas reales de public.mensajes_chat (10):
 // id, transmision_id, remitente_id, destinatario_id, contenido,
@@ -78,6 +79,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return CORS.json(request, { error: auth.mensaje }, auth.status);
+
+  const permiso = await exigirTiendaActiva(auth);
+  if (!permiso.ok) return CORS.json(request, { error: permiso.mensaje }, permiso.status);
 
   const cuerpo = await leerCuerpoJson(request);
   const transmisionId =
