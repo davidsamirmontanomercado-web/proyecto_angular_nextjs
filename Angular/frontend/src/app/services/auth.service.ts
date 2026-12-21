@@ -18,6 +18,10 @@ export interface User {
   rol: UserRole;
   createdAt?: number;
   provider?: 'local' | 'google';
+  /** `true` cuando la tienda de este vendedor fue bloqueada por un administrador. */
+  tiendaBloqueada?: boolean;
+  /** Motivo administrativo del bloqueo de la tienda (si existe). */
+  tiendaBloqueoMotivo?: string | null;
 }
 
 interface StoredUser extends User { pass: string; }
@@ -183,6 +187,18 @@ export class AuthService {
   /** ¿El usuario actual es administrador? Se usa para mostrar el panel admin. */
   readonly esAdmin = computed(() => this.currentUser()?.rol === 'administrador');
 
+  /** ¿La tienda del vendedor actual está bloqueada? Controla el aviso persistente. */
+  readonly tiendaBloqueada = computed(
+    () =>
+      this.currentUser()?.rol === 'vendedor' &&
+      this.currentUser()?.tiendaBloqueada === true
+  );
+
+  /** Motivo administrativo del bloqueo de la tienda (si el backend lo informó). */
+  readonly tiendaBloqueoMotivo = computed<string | null>(() =>
+    this.tiendaBloqueada() ? this.currentUser()?.tiendaBloqueoMotivo ?? null : null
+  );
+
   // --- Vista de la interfaz (vendedor / comprador / administrador) ---------
 
   /** Vista elegida por el administrador; se ignora para el resto de roles. */
@@ -314,6 +330,32 @@ export class AuthService {
   }
 
   /**
+   * Sincroniza el estado de bloqueo de la tienda del vendedor en memoria y en
+   * `localStorage`. Lo alimenta `GET /api/auth/me`, de modo que un vendedor
+   * bloqueado ve el aviso persistente en toda la app aunque recargue la página.
+   */
+  private aplicarEstadoTienda(bloqueada: unknown, motivo: unknown) {
+    const user = this.currentUser();
+    if (!user) return;
+
+    const tiendaBloqueada = bloqueada === true;
+    const tiendaBloqueoMotivo =
+      tiendaBloqueada && typeof motivo === 'string' && motivo.trim() ? motivo.trim() : null;
+
+    if (user.tiendaBloqueada === tiendaBloqueada && user.tiendaBloqueoMotivo === tiendaBloqueoMotivo) {
+      return;
+    }
+
+    const actualizado: User = { ...user, tiendaBloqueada, tiendaBloqueoMotivo };
+    try {
+      localStorage.setItem(this.KEY_USER, JSON.stringify(actualizado));
+    } catch {
+      // almacenamiento no disponible: el estado vive sólo en memoria.
+    }
+    this.currentUser.set(actualizado);
+  }
+
+  /**
    * Consulta el rol REAL al backend (GET /api/auth/me) y sincroniza la sesión
    * local. Se usa al arrancar la app (recuperar sesión al recargar) y en los
    * guards de rol, para evitar permisos obsoletos guardados en el navegador.
@@ -330,6 +372,7 @@ export class AuthService {
       );
       const rol = AuthService.normalizarRol(res?.data?.rol);
       this.aplicarRol(rol);
+      this.aplicarEstadoTienda(res?.data?.tienda_bloqueada, res?.data?.tienda_bloqueo_motivo);
       return rol;
     } catch (e) {
       console.warn('[AuthService.sincronizarRol] No se pudo consultar el rol al servidor:', e);

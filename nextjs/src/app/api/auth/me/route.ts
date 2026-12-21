@@ -29,6 +29,8 @@ export async function GET(request: Request) {
         user.email?.split('@')[0],
       rol: lectura.rol,
       tiene_perfil: lectura.existeRegistro,
+      tienda_bloqueada: lectura.tiendaBloqueada,
+      tienda_bloqueo_motivo: lectura.tiendaBloqueoMotivo,
       createdAt: user.created_at
     }
   }, 200);

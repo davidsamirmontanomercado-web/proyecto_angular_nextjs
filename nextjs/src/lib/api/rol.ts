@@ -16,7 +16,15 @@ export function normalizarRol(valor: unknown): Rol {
 }
 
 export type LecturaRol =
-  | { ok: true; rol: Rol; existeRegistro: boolean }
+  | {
+      ok: true;
+      rol: Rol;
+      existeRegistro: boolean;
+      /** `true` si la tienda del vendedor fue suspendida por un administrador. */
+      tiendaBloqueada: boolean;
+      /** Motivo administrativo del bloqueo (sólo cuando `tiendaBloqueada`). */
+      tiendaBloqueoMotivo: string | null;
+    }
   | { ok: false; mensaje: string };
 
 /**
@@ -40,7 +48,7 @@ export async function leerRolDeUsuario(
 ): Promise<LecturaRol> {
   const { data, error } = await db
     .from('usuarios')
-    .select('rol')
+    .select('rol, tienda_bloqueada, tienda_bloqueo_motivo')
     .eq('id', usuarioId)
     .maybeSingle();
 
@@ -53,8 +61,20 @@ export async function leerRolDeUsuario(
   }
 
   if (!data) {
-    return { ok: true, rol: 'comprador', existeRegistro: false };
+    return {
+      ok: true,
+      rol: 'comprador',
+      existeRegistro: false,
+      tiendaBloqueada: false,
+      tiendaBloqueoMotivo: null
+    };
   }
 
-  return { ok: true, rol: normalizarRol(data.rol), existeRegistro: true };
+  return {
+    ok: true,
+    rol: normalizarRol(data.rol),
+    existeRegistro: true,
+    tiendaBloqueada: data.tienda_bloqueada === true,
+    tiendaBloqueoMotivo: data.tienda_bloqueo_motivo ?? null
+  };
 }

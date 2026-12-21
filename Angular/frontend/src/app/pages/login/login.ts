@@ -135,6 +135,10 @@ import { ToastService } from '../../services/toast.service';
 
     this.toast.ok('Bienvenido de nuevo');
 
+    // Refresca rol y estado de la tienda desde el backend para que el aviso de
+    // "tienda bloqueada" aparezca de inmediato sin necesidad de recargar.
+    void this.auth.sincronizarRol();
+
     // Cada rol aterriza en su propia página de inicio (vendedor: panel;
     // comprador: tienda).
     const destino = this.auth.rutaInicio();
