@@ -98,8 +98,47 @@
   color: var(--text-mute);
 }
 
-.bloqueo-salir {
+.bloqueo-acciones {
   margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bloqueo-soporte {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg-elev);
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.bloqueo-soporte svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-soft);
+}
+
+.bloqueo-soporte:hover {
+  transform: translateY(-1px);
+  border-color: var(--text-mute);
+  background: var(--bg-soft);
+}
+
+.bloqueo-soporte:active {
+  transform: translateY(0);
+}
+
+.bloqueo-salir {
   width: 100%;
   display: inline-flex;
   align-items: center;

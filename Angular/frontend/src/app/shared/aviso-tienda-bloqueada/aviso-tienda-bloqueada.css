@@ -64,6 +64,17 @@
   font-weight: 600;
 }
 
+.aviso-soporte {
+  color: #ff8a82;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.aviso-soporte:hover {
+  color: #ffb0aa;
+}
+
 @keyframes aviso-in {
   from { opacity: 0; transform: translate(-50%, 24px); }
   to { opacity: 1; transform: translate(-50%, 0); }

@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { enlaceSoporteBloqueo } from '../soporte';
 
 /**
  * Aviso persistente para el vendedor cuya tienda fue bloqueada por un
@@ -13,4 +14,9 @@ import { AuthService } from '../../services/auth.service';
 })
 export class AvisoTiendaBloqueadaComponent {
   auth = inject(AuthService);
+
+  /** Enlace `mailto:` a soporte con el caso prellenado, por si el bloqueo es un error. */
+  readonly enlaceSoporte = computed(() =>
+    enlaceSoporteBloqueo(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
+  );
 }

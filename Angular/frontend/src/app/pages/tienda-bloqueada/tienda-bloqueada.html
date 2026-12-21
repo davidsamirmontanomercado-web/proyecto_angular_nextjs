@@ -26,14 +26,25 @@
       Si crees que es un error, contacta a soporte para revisar tu caso.
     </p>
 
-    <button type="button" class="bloqueo-salir" (click)="auth.logout()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15 17l5-5-5-5" />
-        <path d="M20 12H9" />
-        <path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" />
-      </svg>
-      Cerrar sesión
-    </button>
+    <div class="bloqueo-acciones">
+      <a class="bloqueo-soporte" [href]="enlaceSoporte()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" />
+          <path d="m4 6.8 8 5.7 8-5.7" />
+        </svg>
+        Contactar a soporte
+      </a>
+
+      <button type="button" class="bloqueo-salir" (click)="auth.logout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 17l5-5-5-5" />
+          <path d="M20 12H9" />
+          <path d="M9 19H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3" />
+        </svg>
+        Cerrar sesión
+      </button>
+    </div>
   </div>
 </div>

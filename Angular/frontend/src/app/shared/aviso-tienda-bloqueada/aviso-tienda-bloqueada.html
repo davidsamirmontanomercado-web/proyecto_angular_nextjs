@@ -14,7 +14,7 @@
         @if (auth.tiendaBloqueoMotivo(); as motivo) {
           <em>Motivo: {{ motivo }}</em>
         }
-        Si crees que es un error, contacta a soporte.
+        Si crees que es un error, <a class="aviso-soporte" [href]="enlaceSoporte()">contacta a soporte</a>.
       </span>
     </div>
   </div>

@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { enlaceSoporteBloqueo } from '../../shared/soporte';
 
 /**
  * Pantalla de bloqueo total para el vendedor cuya tienda fue suspendida por un
@@ -15,6 +16,11 @@ import { AuthService } from '../../services/auth.service';
 export class TiendaBloqueadaComponent {
   auth = inject(AuthService);
   private router = inject(Router);
+
+  /** Enlace `mailto:` a soporte con el caso prellenado, por si el bloqueo es un error. */
+  readonly enlaceSoporte = computed(() =>
+    enlaceSoporteBloqueo(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
+  );
 
   constructor() {
     // Sólo un vendedor con la tienda bloqueada debe ver esta pantalla.
