@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cors, requireUser, mapErrorBD, leerCuerpoJson } from '@/lib/api/http';
 import { leerRolDeUsuario } from '@/lib/api/rol';
 import { createAdminSupabase } from '@/lib/supabase/server';
+import { resolverEmpresaVendedor } from '@/lib/api/empresa';
 
 const CORS = cors('GET, PATCH, OPTIONS');
 
@@ -106,18 +107,15 @@ export async function GET(request: Request) {
     let adminStats = null;
 
     if (rolReal === 'vendedor') {
-      const { data: empresa, error: empError } = await auth.db
-        .from('perfiles_empresariales')
-        .select('*')
-        .eq('usuario_id', userId)
-        .maybeSingle();
-      
-      if (empError) {
-        console.error('[Perfil GET] Error de base de datos (perfiles_empresariales):', empError);
-        const mapped = mapErrorBD(empError);
-        return CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500);
+      // Resolución centralizada del perfil empresarial: recupera un perfil que
+      // exista (aunque una política RLS lo oculte) y, si de verdad no existe,
+      // prepara uno vacío de forma idempotente para que el vendedor complete sus
+      // datos desde Configuración. Nunca crea duplicados ni cambia el rol.
+      const empresaRes = await resolverEmpresaVendedor(auth.db, userId, { crear: true });
+      if (!empresaRes.ok) {
+        return CORS.json(request, { error: empresaRes.mensaje }, 503);
       }
-      perfilEmpresa = empresa;
+      perfilEmpresa = empresaRes.empresa;
     } else if (rolReal === 'administrador') {
       // Estadísticas globales para el administrador
       const [

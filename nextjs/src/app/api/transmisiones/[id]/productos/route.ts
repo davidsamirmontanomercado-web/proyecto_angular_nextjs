@@ -2,6 +2,7 @@ import { cors, leerCuerpoJson, mapErrorBD, requireRole, requireUser, UUID_RE } f
 import { createServerSupabase } from '@/lib/supabase/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { consultarBloqueoTienda } from '@/lib/api/tienda';
+import { resolverEmpresaVendedor } from '@/lib/api/empresa';
 
 // Productos promocionados de una transmisión (Live Commerce).
 //
@@ -171,26 +172,18 @@ export async function PUT(
     //    /api/productos. Filtrar por `vendedor_id` sobre la tabla base provocaba
     //    el error 42703 (undefined_column) y, con él, el 500 al guardar.
     if (ids.length > 0) {
-      const { data: empresa, error: errorEmpresa } = await auth.db
-        .schema('public')
-        .from('perfiles_empresariales')
-        .select('id')
-        .eq('usuario_id', auth.usuario.id)
-        .maybeSingle();
-
-      if (errorEmpresa) {
-        console.error('Error resolviendo el perfil empresarial del anfitrión:', errorEmpresa);
-        const mapped = mapErrorBD(errorEmpresa);
-        return CORS.json(request, { error: mapped!.mensaje }, mapped!.status);
+      const empresaRes = await resolverEmpresaVendedor(auth.db, auth.usuario.id, { crear: true });
+      if (!empresaRes.ok) {
+        return CORS.json(request, { error: empresaRes.mensaje }, 503);
       }
-
-      if (!empresa) {
+      if (!empresaRes.empresa) {
         return CORS.json(
           request,
-          { error: 'Tu cuenta no tiene un perfil empresarial.' },
+          { error: 'Completa los datos de tu negocio en Configuración para promocionar productos.' },
           409
         );
       }
+      const empresa = empresaRes.empresa;
 
       const { data: propios, error: errorProductos } = await auth.db
         .schema('public')

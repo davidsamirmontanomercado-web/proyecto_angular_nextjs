@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { cors, requireRole, requireUser, mapErrorBD } from '@/lib/api/http';
 import { getSupabaseEnv } from '@/lib/supabase/server';
 import { consultarBloqueoTienda } from '@/lib/api/tienda';
+import { resolverEmpresaVendedor } from '@/lib/api/empresa';
 
 const CORS = cors('GET, POST, OPTIONS');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,14 +13,6 @@ function createAnonSupabase() {
   return createClient(supabaseUrl, supabaseAnonKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
-}
-
-async function getEmpresaVendedora(db: Awaited<ReturnType<typeof createAnonSupabase>>, userId: string) {
-  return db
-    .from('perfiles_empresariales')
-    .select('id, nombre_empresa')
-    .eq('usuario_id', userId)
-    .maybeSingle();
 }
 
 export function OPTIONS(request: Request) {
@@ -56,16 +49,17 @@ export async function GET(request: Request) {
         }, 403);
       }
 
-      const { data: empresa, error: empresaError } = await getEmpresaVendedora(auth.db, auth.usuario.id);
-      if (empresaError) {
-        const mapped = mapErrorBD(empresaError);
-        return CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500);
+      const empresaRes = await resolverEmpresaVendedor(auth.db, auth.usuario.id, { crear: true });
+      if (!empresaRes.ok) {
+        return CORS.json(request, { error: empresaRes.mensaje }, 503);
       }
-      if (!empresa) {
-        return CORS.json(request, { error: 'Tu cuenta no tiene un perfil empresarial.' }, 409);
+      if (!empresaRes.empresa) {
+        // No hay perfil empresarial ni se pudo preparar: no se rompe la vista.
+        // El vendedor puede completar sus datos desde Configuración.
+        return CORS.json(request, { data: [], perfilEmpresarial: false }, 200);
       }
       db = auth.db;
-      empresaId = empresa.id;
+      empresaId = empresaRes.empresa.id;
     } else {
       db = createAnonSupabase();
     }
@@ -174,14 +168,18 @@ export async function POST(request: Request) {
       return CORS.json(request, { error: 'Las etiquetas no tienen un formato válido.' }, 400);
     }
 
-    const { data: empresa, error: empresaError } = await getEmpresaVendedora(auth.db, auth.usuario.id);
-    if (empresaError) {
-      const mapped = mapErrorBD(empresaError);
-      return CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500);
+    const empresaRes = await resolverEmpresaVendedor(auth.db, auth.usuario.id, { crear: true });
+    if (!empresaRes.ok) {
+      return CORS.json(request, { error: empresaRes.mensaje }, 503);
     }
-    if (!empresa) {
-      return CORS.json(request, { error: 'Tu cuenta no tiene un perfil empresarial.' }, 409);
+    if (!empresaRes.empresa) {
+      return CORS.json(
+        request,
+        { error: 'Completa los datos de tu negocio en Configuración para publicar productos.' },
+        409
+      );
     }
+    const empresa = empresaRes.empresa;
 
     const { data: categoria, error: categoriaError } = await auth.db
       .from('categorias')

@@ -298,6 +298,29 @@ export async function PATCH(request: Request) {
       );
     }
 
+    // Si la cuenta queda como vendedor, garantizar su perfil empresarial. El rol
+    // y el perfil son conceptos distintos: se puede tener rol='vendedor' sin
+    // registro comercial todavía. Se crea UNO vacío (idempotente) para que el
+    // vendedor pueda completar sus datos, sin duplicar ni pisar el existente.
+    if (rol === 'vendedor') {
+      const { data: perfiles, error: perfilesError } = await admin
+        .from('perfiles_empresariales')
+        .select('id')
+        .eq('usuario_id', id)
+        .limit(1);
+
+      if (perfilesError) {
+        console.error('[Admin Usuarios PATCH] No se pudo verificar el perfil empresarial:', perfilesError);
+      } else if (!perfiles || perfiles.length === 0) {
+        const { error: insertError } = await admin
+          .from('perfiles_empresariales')
+          .insert({ usuario_id: id });
+        if (insertError) {
+          console.error('[Admin Usuarios PATCH] No se pudo crear el perfil empresarial:', insertError);
+        }
+      }
+    }
+
     console.log(`[Admin Usuarios PATCH] ¡Sincronización completada para ${email}!`);
     return CORS.json(request, {
       ok: true,

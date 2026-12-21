@@ -1,5 +1,6 @@
 import { cors, requireRole, requireUser, mapErrorBD } from '@/lib/api/http';
 import { consultarBloqueoTienda } from '@/lib/api/tienda';
+import { resolverEmpresaVendedor } from '@/lib/api/empresa';
 
 const CORS = cors('PATCH, DELETE, OPTIONS');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,25 +45,21 @@ async function authorizeSeller(request: Request, id: string) {
     };
   }
 
-  const { data: empresa, error } = await auth.db
-    .from('perfiles_empresariales')
-    .select('id')
-    .eq('usuario_id', auth.usuario.id)
-    .maybeSingle();
-
-  if (error) {
-    const mapped = mapErrorBD(error);
-    return {
-      response: CORS.json(request, { error: mapped?.mensaje }, mapped?.status || 500)
-    };
+  const empresaRes = await resolverEmpresaVendedor(auth.db, auth.usuario.id, { crear: true });
+  if (!empresaRes.ok) {
+    return { response: CORS.json(request, { error: empresaRes.mensaje }, 503) };
   }
-  if (!empresa) {
+  if (!empresaRes.empresa) {
     return {
-      response: CORS.json(request, { error: 'Tu cuenta no tiene un perfil empresarial.' }, 409)
+      response: CORS.json(
+        request,
+        { error: 'Completa los datos de tu negocio en Configuración para gestionar productos.' },
+        409
+      )
     };
   }
 
-  return { auth, empresa };
+  return { auth, empresa: empresaRes.empresa };
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
