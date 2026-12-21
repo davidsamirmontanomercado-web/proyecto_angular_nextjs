@@ -3,12 +3,13 @@ import { Component, effect, inject } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { ToastComponent } from './shared/toast/toast';
 import { AvisoTiendaBloqueadaComponent } from './shared/aviso-tienda-bloqueada/aviso-tienda-bloqueada';
+import { DialogoSoporteComponent } from './shared/dialogo-soporte/dialogo-soporte';
 import { AuthService, TIENDA_BLOQUEADA_PATH } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, ToastComponent, AvisoTiendaBloqueadaComponent],
+  imports: [RouterOutlet, ToastComponent, AvisoTiendaBloqueadaComponent, DialogoSoporteComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
