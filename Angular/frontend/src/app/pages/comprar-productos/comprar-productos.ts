@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { ProductosService, Producto } from '../../services/productos.service';
 import { CategoriasService, Categoria } from '../../services/categorias.service';
 import { PedidosService, PagoVendedor } from '../../services/pedidos.service';
+import { ResenasService, Resena, ResumenCalificacion } from '../../services/resenas.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { VendedorPedidosComponent } from '../vendedor-pedidos/vendedor-pedidos';
@@ -37,6 +38,7 @@ export class ComprarProductosComponent implements OnInit {
   private categoriasService = inject(CategoriasService);
   private pedidosService = inject(PedidosService);
   private toast = inject(ToastService);
+  private resenasService = inject(ResenasService);
   private router = inject(Router);
 
   productos = signal<Producto[]>([]);
@@ -71,6 +73,15 @@ export class ComprarProductosComponent implements OnInit {
   gruposPedidoTransferencia = signal<GrupoEmpresa[]>([]);
   // Cantidad de pedidos (empresas) creados en el último checkout.
   pedidosCreados = signal(0);
+
+  // Calificación promedio de cada vendedor (estrellas del catálogo) y estado
+  // del panel de reseñas que se abre desde la tienda.
+  calificacionesVendedores = signal<Record<string, ResumenCalificacion>>({});
+  resenasVendedor = signal<Resena[]>([]);
+  resenasVendedorId = signal<string>('');
+  resenasVendedorNombre = signal<string>('');
+  cargandoResenasVendedor = signal(false);
+  modalResenasAbierto = signal(false);
   
   // Filtros avanzados
   filtros = {
@@ -138,6 +149,7 @@ export class ComprarProductosComponent implements OnInit {
           }
         });
         this.cargando.set(false);
+        this.cargarCalificaciones(res.data.map(p => p.vendedor_id));
       },
       error: () => this.cargando.set(false)
     });
@@ -163,6 +175,7 @@ export class ComprarProductosComponent implements OnInit {
           Array.from(mapa, ([id, nombre]) => ({ id, nombre }))
             .sort((a, b) => a.nombre.localeCompare(b.nombre))
         );
+        this.cargarCalificaciones(res.data.map(p => p.vendedor_id));
       }
     });
   }
@@ -436,5 +449,62 @@ export class ComprarProductosComponent implements OnInit {
 
   setCantidad(prodId: string, val: number) {
     if (val > 0) this.cantidades.set(prodId, val);
+  }
+
+  /** Pide el promedio de calificación de los vendedores indicados. Es
+   *  información secundaria: si falla, se ignora sin avisar al usuario. */
+  private cargarCalificaciones(vendedorIds: (string | undefined)[]) {
+    const ids = Array.from(new Set(vendedorIds.filter((id): id is string => !!id)));
+    if (!ids.length) return;
+    this.resenasService.getResumenVendedores(ids).subscribe({
+      next: (res) => this.calificacionesVendedores.set(res.resumenes || {}),
+      error: () => this.calificacionesVendedores.set({})
+    });
+  }
+
+  /** Resumen de calificación de un vendedor, o null si no tiene reseñas. */
+  calificacionVendedor(vendedorId: string | undefined): ResumenCalificacion | null {
+    if (!vendedorId) return null;
+    return this.calificacionesVendedores()[vendedorId] || null;
+  }
+
+  /** Estrellas llenas (0..5) según el promedio redondeado del vendedor. */
+  estrellasLlenas(vendedorId: string | undefined): number {
+    const resumen = this.calificacionVendedor(vendedorId);
+    if (!resumen) return 0;
+    return Math.max(0, Math.min(5, Math.round(resumen.promedio)));
+  }
+
+  /** Abre el panel con las reseñas de un vendedor. */
+  abrirResenas(vendedorId: string | undefined, vendedorNombre: string | undefined) {
+    if (!vendedorId) return;
+    this.resenasVendedorId.set(vendedorId);
+    this.resenasVendedorNombre.set(vendedorNombre || '');
+    this.resenasVendedor.set([]);
+    this.cargandoResenasVendedor.set(true);
+    this.modalResenasAbierto.set(true);
+    this.resenasService.getResenasVendedor(vendedorId).subscribe({
+      next: (res) => {
+        this.resenasVendedor.set(res.data || []);
+        this.cargandoResenasVendedor.set(false);
+      },
+      error: () => {
+        this.toast.err('No se pudieron cargar las reseñas.');
+        this.cargandoResenasVendedor.set(false);
+      }
+    });
+  }
+
+  cerrarResenas() {
+    this.modalResenasAbierto.set(false);
+  }
+
+  /** Enmascara el nombre del comprador: "David Montaño" -> "David M.". */
+  nombreMostrado(nombre?: string): string {
+    const limpio = (nombre || '').trim();
+    if (!limpio) return 'Cliente';
+    const partes = limpio.split(/\s+/);
+    if (partes.length === 1) return partes[0];
+    return `${partes[0]} ${partes[1].charAt(0).toUpperCase()}.`;
   }
 }

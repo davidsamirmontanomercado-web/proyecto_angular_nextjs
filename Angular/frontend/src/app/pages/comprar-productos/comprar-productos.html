@@ -185,9 +185,32 @@
               <div class="product-info">
                 <h3>{{ p.nombre }}</h3>
                 <p class="product-desc">{{ p.descripcion }}</p>
-                <div class="product-vendedor" *ngIf="p.vendedor_nombre">
-                  <span class="ic">🏪</span> {{ p.vendedor_nombre }}
-                </div>
+                @if (p.vendedor_nombre) {
+                  <div class="product-vendedor">
+                    <span class="ic">🏪</span> {{ p.vendedor_nombre }}
+                  </div>
+                  <button
+                    type="button"
+                    class="product-rating"
+                    (click)="abrirResenas(p.vendedor_id, p.vendedor_nombre); $event.stopPropagation()"
+                    [title]="'Ver reseñas de ' + p.vendedor_nombre">
+                    @if (calificacionVendedor(p.vendedor_id); as cal) {
+                      @if (cal.total > 0) {
+                        <span class="rating-stars" aria-hidden="true">
+                          @for (s of [1, 2, 3, 4, 5]; track s) {
+                            <span class="star" [class.filled]="s <= estrellasLlenas(p.vendedor_id)">★</span>
+                          }
+                        </span>
+                        <span class="rating-value">{{ cal.promedio | number:'1.1-1' }}</span>
+                        <span class="rating-total">({{ cal.total }})</span>
+                      } @else {
+                        <span class="rating-empty">Sin reseñas</span>
+                      }
+                    } @else {
+                      <span class="rating-empty">Sin reseñas</span>
+                    }
+                  </button>
+                }
                 <span class="price">{{ p.precio | currency:(p.moneda || 'COP'):'symbol-narrow':'1.0-0' }}</span>
                 
                 <div class="purchase-actions">
@@ -519,6 +542,66 @@
             <button class="btn btn-premium" (click)="irAMisPedidos()">Ir a mis pedidos</button>
           </div>
         }
+      </div>
+    </div>
+  }
+
+  <!-- Modal de reseñas del vendedor -->
+  @if (modalResenasAbierto()) {
+    <div class="modal-backdrop fade-in" (click)="cerrarResenas()">
+      <div class="modal-content-pro resenas-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h2>{{ resenasVendedorNombre() || 'Vendedor' }}</h2>
+            @if (calificacionVendedor(resenasVendedorId()); as cal) {
+              @if (cal.total > 0) {
+                <div class="resenas-head-rating">
+                  <span class="rating-stars" aria-hidden="true">
+                    @for (s of [1, 2, 3, 4, 5]; track s) {
+                      <span class="star" [class.filled]="s <= estrellasLlenas(resenasVendedorId())">★</span>
+                    }
+                  </span>
+                  <span class="rating-value">{{ cal.promedio | number:'1.1-1' }}</span>
+                  <span class="rating-total">({{ cal.total }})</span>
+                </div>
+              }
+            }
+          </div>
+          <button class="btn-close" (click)="cerrarResenas()" aria-label="Cerrar reseñas">×</button>
+        </div>
+
+        <div class="modal-body">
+          @if (cargandoResenasVendedor()) {
+            <div class="resenas-loading">
+              <div class="spinner-premium"></div>
+              <p>Cargando reseñas...</p>
+            </div>
+          } @else if (resenasVendedor().length === 0) {
+            <div class="empty-resenas">
+              <div class="empty-art">💬</div>
+              <p>Este vendedor aún no tiene reseñas.</p>
+            </div>
+          } @else {
+            <div class="resenas-lista">
+              @for (r of resenasVendedor(); track r.id) {
+                <div class="resena-item">
+                  <div class="resena-top">
+                    <span class="rating-stars" aria-hidden="true">
+                      @for (s of [1, 2, 3, 4, 5]; track s) {
+                        <span class="star" [class.filled]="s <= r.calificacion">★</span>
+                      }
+                    </span>
+                    <span class="resena-fecha">{{ r.created_at | date:'dd MMM y' }}</span>
+                  </div>
+                  <div class="resena-autor">{{ nombreMostrado(r.comprador_nombre) }}</div>
+                  @if (r.comentario) {
+                    <p class="resena-comentario">{{ r.comentario }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
       </div>
     </div>
   }

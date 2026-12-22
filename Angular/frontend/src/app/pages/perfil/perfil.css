@@ -1244,3 +1244,99 @@ body[data-vista="administrador"] .profile-cover {
   .admin-payment-actions { align-items: stretch; flex-direction: column; }
   .admin-payment-actions input { flex: auto; }
 }
+
+/* ============ CALIFICAR VENDEDOR (reseñas) ============ */
+.review-form,
+.review-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.review-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+  line-height: 1.5;
+}
+
+.review-stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.review-stars .star,
+.star-btn {
+  font-size: 30px;
+  line-height: 1;
+  color: var(--text-mute);
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.star-btn:hover { transform: scale(1.15); }
+
+.review-stars .star.active,
+.star-btn.active { color: #f59e0b; }
+
+.review-textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.review-textarea::placeholder { color: var(--text-mute); }
+
+.review-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.review-counter {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-mute);
+}
+
+.review-comment {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.review-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.review-actions .btn,
+.review-actions .btn-sm { width: auto; }

@@ -5,6 +5,7 @@ import { NavbarComponent } from '../../shared/navbar/navbar';
 import { FooterComponent } from '../../shared/footer/footer';
 import { PerfilService, PerfilData } from '../../services/perfil.service';
 import { PedidosService, Pedido, InfoPagoTransferencia, PagoVendedor } from '../../services/pedidos.service';
+import { ResenasService, Resena } from '../../services/resenas.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { CommonModule } from '@angular/common';
@@ -21,6 +22,7 @@ export class PerfilComponent implements OnInit {
   auth = inject(AuthService);
   private perfilService = inject(PerfilService);
   private pedidosService = inject(PedidosService);
+  private resenasService = inject(ResenasService);
   private toast = inject(ToastService);
 
   perfil = signal<PerfilData | null>(null);
@@ -44,6 +46,14 @@ export class PerfilComponent implements OnInit {
   referenciasOperacion: Record<number, string> = {};
   observacionesPago: Record<number, string> = {};
   pagoEnProceso = signal<number | null>(null);
+
+  // --- Reseñas del comprador (calificar al vendedor) ---
+  misResenas = signal<Map<number, Resena>>(new Map());
+  calificacionSeleccionada = signal(0);
+  comentarioResena = signal('');
+  guardandoResena = signal(false);
+  resenaAEliminar = signal<Resena | null>(null);
+  editandoResena = signal(false);
 
   formEdicion = {
     ciudad: '',
@@ -84,7 +94,27 @@ export class PerfilComponent implements OnInit {
     this.cargarPerfil();
     this.cargarPedidos();
     this.cargarInfoPago();
+    if (!this.esVistaVendedor) this.cargarMisResenas();
     if (this.auth.currentUser()?.rol === 'administrador') this.cargarPedidosAdmin();
+  }
+
+  /** Carga las reseñas escritas por el comprador y las indexa por pedido. */
+  cargarMisResenas() {
+    this.resenasService.getMisResenas().subscribe({
+      next: (res) => {
+        const mapa = new Map<number, Resena>();
+        for (const r of res.data) {
+          if (r.pedido_id != null) mapa.set(r.pedido_id, r);
+        }
+        this.misResenas.set(mapa);
+      },
+      error: () => {}
+    });
+  }
+
+  /** Reseña del comprador sobre un pedido concreto, o null si no existe. */
+  resenaDePedido(pedidoId: number): Resena | null {
+    return this.misResenas().get(pedidoId) || null;
   }
 
   cargarPedidosAdmin() {
@@ -311,6 +341,132 @@ export class PerfilComponent implements OnInit {
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudo eliminar el pedido.');
         this.pedidoAEliminar.set(null);
+      }
+    });
+  }
+
+  // --- Calificar vendedor (reseñas) ---
+
+  /** Máximo de caracteres permitidos en el comentario de la reseña. */
+  readonly maxComentarioResena = 600;
+
+  /** Fija la calificación elegida (1 a 5 estrellas). */
+  calificar(n: number) {
+    if (n >= 1 && n <= 5) this.calificacionSeleccionada.set(n);
+  }
+
+  /** Limpia el formulario de reseña y sale del modo edición. */
+  private resetFormularioResena() {
+    this.calificacionSeleccionada.set(0);
+    this.comentarioResena.set('');
+    this.editandoResena.set(false);
+  }
+
+  /** El comprador envía la reseña del pedido entregado que está viendo. */
+  enviarResena() {
+    const pedido = this.pedidoDetalle();
+    if (!pedido) return;
+    const calificacion = this.calificacionSeleccionada();
+    if (calificacion < 1 || calificacion > 5) {
+      this.toast.err('Selecciona de 1 a 5 estrellas.');
+      return;
+    }
+    const comentario = this.comentarioResena().trim();
+    if (comentario.length > this.maxComentarioResena) {
+      this.toast.err(`El comentario no puede superar ${this.maxComentarioResena} caracteres.`);
+      return;
+    }
+
+    this.guardandoResena.set(true);
+    this.resenasService.crearResena({ pedido_id: pedido.id, calificacion, comentario })
+      .subscribe({
+        next: (res) => {
+          this.toast.ok(res.message || 'Reseña enviada.');
+          this.guardandoResena.set(false);
+          this.resetFormularioResena();
+          this.cargarMisResenas();
+        },
+        error: (err) => {
+          this.toast.err(err.error?.error || 'No se pudo guardar la reseña.');
+          this.guardandoResena.set(false);
+        }
+      });
+  }
+
+  /** Pasa a modo edición precargando la reseña existente. */
+  editarResenaActual() {
+    const pedido = this.pedidoDetalle();
+    if (!pedido) return;
+    const resena = this.resenaDePedido(pedido.id);
+    if (!resena) return;
+    this.calificacionSeleccionada.set(resena.calificacion);
+    this.comentarioResena.set(resena.comentario || '');
+    this.editandoResena.set(true);
+  }
+
+  /** Guarda los cambios de una reseña existente. */
+  guardarEdicionResena() {
+    const pedido = this.pedidoDetalle();
+    if (!pedido) return;
+    const resena = this.resenaDePedido(pedido.id);
+    if (!resena) return;
+    const calificacion = this.calificacionSeleccionada();
+    if (calificacion < 1 || calificacion > 5) {
+      this.toast.err('Selecciona de 1 a 5 estrellas.');
+      return;
+    }
+    const comentario = this.comentarioResena().trim();
+    if (comentario.length > this.maxComentarioResena) {
+      this.toast.err(`El comentario no puede superar ${this.maxComentarioResena} caracteres.`);
+      return;
+    }
+
+    this.guardandoResena.set(true);
+    this.resenasService.actualizarResena(resena.id, { calificacion, comentario })
+      .subscribe({
+        next: (res) => {
+          this.toast.ok(res.message || 'Reseña actualizada.');
+          this.guardandoResena.set(false);
+          this.resetFormularioResena();
+          this.cargarMisResenas();
+        },
+        error: (err) => {
+          this.toast.err(err.error?.error || 'No se pudo guardar la reseña.');
+          this.guardandoResena.set(false);
+        }
+      });
+  }
+
+  /** Cancela la edición y descarta los cambios. */
+  cancelarEdicionResena() {
+    this.resetFormularioResena();
+  }
+
+  /** Abre el modal de confirmación para eliminar la reseña. */
+  pedirEliminarResena() {
+    const pedido = this.pedidoDetalle();
+    if (!pedido) return;
+    const resena = this.resenaDePedido(pedido.id);
+    if (resena) this.resenaAEliminar.set(resena);
+  }
+
+  cancelarEliminarResena() {
+    this.resenaAEliminar.set(null);
+  }
+
+  confirmarEliminarResena() {
+    const resena = this.resenaAEliminar();
+    if (!resena) return;
+    this.resenasService.eliminarResena(resena.id).subscribe({
+      next: (res) => {
+        this.toast.ok(res.message || 'Reseña eliminada.');
+        this.resenaAEliminar.set(null);
+        this.resetFormularioResena();
+        this.cargarMisResenas();
+      },
+      error: (err) => {
+        this.toast.err(err.error?.error || 'No se pudo eliminar la reseña.');
+        this.resenaAEliminar.set(null);
       }
     });
   }

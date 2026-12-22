@@ -751,6 +751,74 @@
               <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
             </div>
           </div>
+
+          @if (!esVistaVendedor && pedido.estado === 'entregado') {
+            <div class="detail-section">
+              <h4>Calificar vendedor</h4>
+
+              @if (resenaDePedido(pedido.id); as resena) {
+                @if (!editandoResena()) {
+                  <div class="review-view">
+                    <div class="review-stars" aria-hidden="true">
+                      @for (star of [1,2,3,4,5]; track star) {
+                        <span class="star" [class.active]="star <= resena.calificacion">{{ star <= resena.calificacion ? '★' : '☆' }}</span>
+                      }
+                    </div>
+                    @if (resena.comentario) {
+                      <p class="review-comment">{{ resena.comentario }}</p>
+                    }
+                    <span class="review-date">Calificado el {{ resena.created_at | date:'dd MMM y' }}</span>
+                    <div class="review-actions">
+                      <button type="button" class="btn-sm btn-ghost" (click)="editarResenaActual()">Editar</button>
+                      <button type="button" class="btn-sm btn-danger-ghost" (click)="pedirEliminarResena()">Eliminar</button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="review-form">
+                    <div class="review-stars">
+                      @for (star of [1,2,3,4,5]; track star) {
+                        <button type="button" class="star-btn" [class.active]="star <= calificacionSeleccionada()"
+                          (click)="calificar(star)" [attr.aria-label]="'Calificar con ' + star + ' estrellas'">
+                          {{ star <= calificacionSeleccionada() ? '★' : '☆' }}
+                        </button>
+                      }
+                    </div>
+                    <textarea class="review-textarea" maxlength="600" [(ngModel)]="comentarioResena"
+                      placeholder="Cuéntanos cómo fue tu experiencia con el vendedor (opcional)"></textarea>
+                    <span class="review-counter">{{ comentarioResena().length }}/600</span>
+                    <div class="review-actions">
+                      <button type="button" class="btn-sm btn-ghost" (click)="cancelarEdicionResena()">Cancelar</button>
+                      <button type="button" class="btn btn-premium btn-sm"
+                        [disabled]="calificacionSeleccionada() === 0 || guardandoResena()" (click)="guardarEdicionResena()">
+                        {{ guardandoResena() ? 'Guardando…' : 'Guardar' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              } @else {
+                <div class="review-form">
+                  <p class="review-hint">Tu pedido fue entregado. Califica al vendedor del 1 al 5.</p>
+                  <div class="review-stars">
+                    @for (star of [1,2,3,4,5]; track star) {
+                      <button type="button" class="star-btn" [class.active]="star <= calificacionSeleccionada()"
+                        (click)="calificar(star)" [attr.aria-label]="'Calificar con ' + star + ' estrellas'">
+                        {{ star <= calificacionSeleccionada() ? '★' : '☆' }}
+                      </button>
+                    }
+                  </div>
+                  <textarea class="review-textarea" maxlength="600" [(ngModel)]="comentarioResena"
+                    placeholder="Cuéntanos cómo fue tu experiencia con el vendedor (opcional)"></textarea>
+                  <span class="review-counter">{{ comentarioResena().length }}/600</span>
+                  <div class="review-actions">
+                    <button type="button" class="btn btn-premium btn-sm"
+                      [disabled]="calificacionSeleccionada() === 0 || guardandoResena()" (click)="enviarResena()">
+                      {{ guardandoResena() ? 'Enviando…' : 'Enviar reseña' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
         </div>
 
         <div class="modal-footer">
@@ -798,6 +866,21 @@
         <div class="modal-footer center">
           <button type="button" class="btn btn-ghost" (click)="cancelarEliminar()">Cancelar</button>
           <button type="button" class="btn btn-danger" (click)="confirmarEliminar()">Sí, eliminar</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: Confirmar eliminación de reseña -->
+  @if (resenaAEliminar(); as r) {
+    <div class="modal-backdrop" (click)="cancelarEliminarResena()">
+      <div class="modal-content-pro confirm-modal" (click)="$event.stopPropagation()">
+        <div class="confirm-icon">🗑️</div>
+        <h3>¿Eliminar tu reseña?</h3>
+        <p>Esta acción no se puede deshacer. Podrás volver a calificar al vendedor más adelante.</p>
+        <div class="modal-footer center">
+          <button type="button" class="btn btn-ghost" (click)="cancelarEliminarResena()">Cancelar</button>
+          <button type="button" class="btn btn-danger" (click)="confirmarEliminarResena()">Sí, eliminar</button>
         </div>
       </div>
     </div>

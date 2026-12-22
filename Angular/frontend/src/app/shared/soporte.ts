@@ -35,21 +35,38 @@ export function mensajeSoporteBloqueo(
   ].join('\n');
 }
 
+/** Detecta un dispositivo móvil para elegir el enlace de correo adecuado. */
+export function esCorreoMovil(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+}
+
 /**
- * Enlace para redactar el correo en la web (Gmail). Se usa esta versión y no
- * `mailto:` porque `mailto:` no hace nada en dispositivos sin una app de correo
- * configurada; un enlace https siempre abre algo.
+ * Enlace para redactar el correo de soporte.
+ *
+ * - En **móvil** se usa `mailto:` porque abre directamente la app de correo en
+ *   modo redacción. El enlace web de Gmail en el celular suele caer en la
+ *   bandeja de entrada en vez de abrir el redactor.
+ * - En **escritorio** se usa el enlace web de Gmail (`view=cm`), ya que
+ *   `mailto:` no hace nada si no hay una app de correo configurada.
  */
 export function enlaceCorreoSoporte(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
   motivo: string | null
 ): string {
   const cuerpo = mensajeSoporteBloqueo(usuario, motivo);
+  const asunto = encodeURIComponent(ASUNTO_BLOQUEO);
+  const body = encodeURIComponent(cuerpo);
+
+  if (esCorreoMovil()) {
+    return `mailto:${SOPORTE_EMAIL}?subject=${asunto}&body=${body}`;
+  }
+
   return (
     'https://mail.google.com/mail/?view=cm&fs=1' +
     `&to=${encodeURIComponent(SOPORTE_EMAIL)}` +
-    `&su=${encodeURIComponent(ASUNTO_BLOQUEO)}` +
-    `&body=${encodeURIComponent(cuerpo)}`
+    `&su=${asunto}` +
+    `&body=${body}`
   );
 }
 

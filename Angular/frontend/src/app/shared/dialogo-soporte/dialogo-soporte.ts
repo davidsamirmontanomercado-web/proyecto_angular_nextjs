@@ -6,7 +6,8 @@ import {
   SOPORTE_EMAIL,
   SOPORTE_WHATSAPP_DISPLAY,
   enlaceCorreoSoporte,
-  enlaceWhatsAppSoporte
+  enlaceWhatsAppSoporte,
+  esCorreoMovil
 } from '../soporte';
 
 /**
@@ -35,6 +36,9 @@ export class DialogoSoporteComponent {
   readonly enlaceWhatsApp = computed(() =>
     enlaceWhatsAppSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
   );
+
+  /** En móvil el enlace es `mailto:` y debe abrirse sin pestaña nueva. */
+  readonly correoTarget = esCorreoMovil() ? null : '_blank';
 
   cerrar() { this.soporte.cerrar(); }
 

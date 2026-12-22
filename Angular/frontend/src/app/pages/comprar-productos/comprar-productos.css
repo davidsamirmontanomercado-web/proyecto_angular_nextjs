@@ -1099,3 +1099,127 @@
   .seller-panel-nav { width: 100%; }
   .spn-tab { flex: 1; justify-content: center; }
 }
+
+/* ============ CALIFICACIÓN DEL VENDEDOR (TIENDA) ============ */
+.product-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+  transition: all 0.2s;
+}
+
+.product-rating:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.rating-stars {
+  display: inline-flex;
+  gap: 1px;
+  line-height: 1;
+}
+
+.rating-stars .star {
+  font-size: 13px;
+  color: #d1d5db;
+  transition: color 0.2s;
+}
+
+.rating-stars .star.filled { color: #f59e0b; }
+
+.rating-value { font-weight: 800; color: var(--text); }
+.rating-total { color: var(--text-soft); }
+.rating-empty { color: var(--text-soft); font-style: italic; }
+
+/* ============ MODAL DE RESEÑAS ============ */
+.resenas-modal { max-width: 560px; }
+
+.resenas-head-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.resenas-loading {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-soft);
+}
+
+.resenas-loading .spinner-premium { margin-bottom: 14px; }
+
+.empty-resenas {
+  text-align: center;
+  padding: 44px 20px;
+  color: var(--text-soft);
+}
+
+.empty-resenas .empty-art {
+  font-size: 48px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 10px 20px rgba(0,0,0,0.08));
+}
+
+.empty-resenas p { margin: 0; font-size: 15px; }
+
+.resenas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resena-item {
+  background: #f8f9fa;
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.resena-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.resena-fecha {
+  font-size: 12px;
+  color: var(--text-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.resena-autor {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.resena-comentario {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.5;
+  margin: 0;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .resenas-modal .modal-header h2 { font-size: 22px; }
+  .resena-item { padding: 12px 14px; }
+}
+
