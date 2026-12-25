@@ -6,6 +6,7 @@ import {
   SOPORTE_EMAIL,
   SOPORTE_WHATSAPP_DISPLAY,
   enlaceCorreoSoporte,
+  enlaceGmailApp,
   enlaceWhatsAppSoporte,
   esCorreoMovil
 } from '../soporte';
@@ -37,8 +38,36 @@ export class DialogoSoporteComponent {
     enlaceWhatsAppSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
   );
 
+  readonly esMovil = esCorreoMovil();
+  readonly enlaceAppGmail = computed(() =>
+    enlaceGmailApp(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
+  );
+
   /** En móvil el enlace es `mailto:` y debe abrirse sin pestaña nueva. */
-  readonly correoTarget = esCorreoMovil() ? null : '_blank';
+  readonly correoTarget = this.esMovil ? null : '_blank';
+
+  /**
+   * En móvil intenta abrir la **app de Gmail** directamente en el redactor. Si
+   * la app no está instalada (la página sigue visible), cae a `mailto:`.
+   * En escritorio no interviene: se usa el enlace web normal.
+   */
+  abrirCorreo(event: Event) {
+    if (!this.esMovil) return;
+    event.preventDefault();
+
+    let appAbierta = false;
+    const marcar = () => { appAbierta = true; };
+    document.addEventListener('visibilitychange', marcar, { once: true });
+    window.addEventListener('pagehide', marcar, { once: true });
+
+    window.location.href = this.enlaceAppGmail();
+
+    window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', marcar);
+      window.removeEventListener('pagehide', marcar);
+      if (!appAbierta) window.location.href = this.enlaceCorreo();
+    }, 1500);
+  }
 
   cerrar() { this.soporte.cerrar(); }
 

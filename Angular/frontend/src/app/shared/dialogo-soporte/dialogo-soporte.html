@@ -24,7 +24,7 @@
       </div>
 
       <div class="soporte-opciones">
-        <a class="soporte-opcion es-correo" [href]="enlaceCorreo()" [attr.target]="correoTarget" rel="noopener">
+        <a class="soporte-opcion es-correo" [href]="enlaceCorreo()" [attr.target]="correoTarget" rel="noopener" (click)="abrirCorreo($event)">
           <span class="op-icono" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" stroke-linejoin="round">

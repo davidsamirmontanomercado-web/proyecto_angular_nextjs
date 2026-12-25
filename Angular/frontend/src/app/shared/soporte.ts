@@ -70,6 +70,24 @@ export function enlaceCorreoSoporte(
   );
 }
 
+/**
+ * Enlace que abre la **app de Gmail** directamente en modo redacción. Si el
+ * dispositivo no tiene la app instalada, el llamador debe usar `mailto:` como
+ * respaldo.
+ */
+export function enlaceGmailApp(
+  usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
+  motivo: string | null
+): string {
+  const cuerpo = mensajeSoporteBloqueo(usuario, motivo);
+  return (
+    'googlegmail://co' +
+    `?to=${encodeURIComponent(SOPORTE_EMAIL)}` +
+    `&subject=${encodeURIComponent(ASUNTO_BLOQUEO)}` +
+    `&body=${encodeURIComponent(cuerpo)}`
+  );
+}
+
 /** Enlace de WhatsApp (wa.me) con el caso del vendedor prellenado. */
 export function enlaceWhatsAppSoporte(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
