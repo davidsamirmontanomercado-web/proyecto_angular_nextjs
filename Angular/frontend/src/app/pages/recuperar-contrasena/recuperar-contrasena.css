@@ -246,44 +246,8 @@
   box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.1);
 }
 
-/* Buttons */
-.btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-radius: 20px;
-  font-weight: 800;
-  font-size: 16px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: none;
-}
-
-.btn-lg { padding: 20px; }
-.btn-full { width: 100%; }
-
-.btn-primary {
-  background: #0f172a;
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: #000;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
-}
-
-.btn-ghost:hover {
-  background: #f8fafc;
-  color: #0f172a;
-}
+/* Botones: las clases base (.btn, .btn-lg, .btn-full, .btn-primary, .btn-ghost)
+   viven en styles.css */
 
 .auth-foot {
   text-align: center;

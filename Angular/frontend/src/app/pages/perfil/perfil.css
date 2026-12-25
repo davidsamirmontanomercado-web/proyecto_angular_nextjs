@@ -946,26 +946,7 @@ body[data-vista="administrador"] .profile-cover {
 
 .buyer-side-panels { display: flex; flex-direction: column; }
 
-/* Botones de peligro */
-.btn-danger-ghost {
-  background: rgba(239, 68, 68, 0.08);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-}
-.btn-danger-ghost:hover {
-  background: #ef4444;
-  color: #fff;
-  border-color: #ef4444;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(239, 68, 68, 0.28);
-}
-
-.btn-danger {
-  background: #ef4444;
-  color: #fff;
-  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);
-}
-.btn-danger:hover { transform: translateY(-3px); box-shadow: 0 15px 35px rgba(239, 68, 68, 0.35); }
+/* Botones de peligro (.btn-danger / .btn-danger-ghost) viven en styles.css */
 
 @media (max-width: 640px) {
   .orders-grid-pro { grid-template-columns: 1fr; }

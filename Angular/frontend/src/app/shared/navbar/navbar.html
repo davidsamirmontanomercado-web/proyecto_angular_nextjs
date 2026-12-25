@@ -59,7 +59,7 @@
           </div>
         }
         @if (auth.esVendedorVista()) {
-          <a routerLink="/crear-live" class="btn btn-live btn-sm">🔴 Hacer en vivo</a>
+          <a routerLink="/crear-live" class="btn btn-live btn-sm"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Hacer en vivo</a>
         }
         <div class="user-chip" routerLink="/perfil">
           <div class="user-avatar">{{ auth.initials(auth.currentUser()?.nombre) }}</div>
@@ -142,7 +142,7 @@
           </div>
         }
         @if (auth.esVendedorVista()) {
-          <a routerLink="/crear-live" class="btn btn-live" style="width:100%" (click)="closeMenu()">🔴 Hacer en vivo</a>
+          <a routerLink="/crear-live" class="btn btn-live" style="width:100%" (click)="closeMenu()"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Hacer en vivo</a>
         }
         <div class="mobile-user" routerLink="/perfil" (click)="closeMenu()">
           <div class="user-avatar" style="width:40px;height:40px;font-size:14px">{{ auth.initials(auth.currentUser()?.nombre) }}</div>

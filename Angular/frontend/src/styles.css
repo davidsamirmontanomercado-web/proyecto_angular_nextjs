@@ -99,65 +99,79 @@ ul,ol{list-style:none}
   border-color: var(--accent);
 }
 
-/* Global Buttons Premium */
+/* =============== SISTEMA DE BOTONES (única fuente de verdad) =============== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 24px;
+  padding: 11px 20px;
   border-radius: 100px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  border: none;
+  transition: all var(--dur) var(--ease);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
   font-family: inherit;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.btn-sm {
-  padding: 8px 16px;
-  font-size: 13px;
-}
+/* Tamaños y ancho */
+.btn-sm { padding: 8px 16px; font-size: 13px; }
+.btn-lg { padding: 14px 28px; font-size: 15px; }
+.btn-full { width: 100%; }
 
-.btn-premium {
+/* Icono SVG dentro de un botón */
+.btn-ico { width: 16px; height: 16px; flex: 0 0 16px; }
+
+/* Primario (sólido con el color de marca de la vista activa) */
+.btn-primary {
   background: var(--accent);
-  color: white;
+  color: #fff;
   box-shadow: 0 10px 25px var(--accent-shadow);
 }
-
-.btn-premium:hover { 
-  transform: translateY(-3px); 
-  box-shadow: 0 15px 35px var(--accent-shadow); 
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 35px var(--accent-shadow);
 }
 
-.btn-premium-outline {
+/* Contorno */
+.btn-outline {
   background: transparent;
   color: var(--text);
   border: 2px solid var(--border-soft);
 }
-
-.btn-premium-outline:hover { 
-  background: var(--bg-soft); 
-  border-color: var(--text); 
+.btn-outline:hover {
+  background: var(--bg-soft);
+  border-color: var(--text);
 }
 
+/* Fantasma (tarjeta clara) */
 .btn-ghost {
-  background: rgba(0, 0, 0, 0.03);
-  color: var(--text-soft);
-  border: 1px solid var(--border-soft);
-  backdrop-filter: blur(4px);
+  background: var(--bg-elev);
+  color: var(--text);
+  border-color: var(--border);
 }
-
 .btn-ghost:hover {
-  background: white;
-  color: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--text);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
+/* En vivo (rojo) */
+.btn-live {
+  background: var(--live);
+  color: #fff;
+}
+.btn-live:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(255, 59, 48, 0.28);
+}
+
+/* Peligro */
 .btn-danger-ghost {
   background: rgba(239, 68, 68, 0.08);
   color: #ef4444;
@@ -170,7 +184,6 @@ ul,ol{list-style:none}
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgba(239, 68, 68, 0.28);
 }
-
 .btn-danger {
   background: #ef4444;
   color: #fff;

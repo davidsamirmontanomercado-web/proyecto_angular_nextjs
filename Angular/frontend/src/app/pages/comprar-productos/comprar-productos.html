@@ -99,7 +99,7 @@
           class="search-input"
         >
       </div>
-      <button class="btn btn-premium" (click)="aplicarFiltros()">Buscar</button>
+      <button class="btn btn-primary" (click)="aplicarFiltros()">Buscar</button>
     </div>
 
     <div class="advanced-filters mt-6">
@@ -165,7 +165,7 @@
           <div class="empty-art">🔎</div>
           <h3>No encontramos productos</h3>
           <p>Intenta ajustar tus filtros o buscar algo diferente.</p>
-          <button class="btn btn-premium-outline mt-4" (click)="limpiarFiltros()">Ver todo el catálogo</button>
+          <button class="btn btn-outline mt-4" (click)="limpiarFiltros()">Ver todo el catálogo</button>
         </div>
       } @else {
         <div class="products-list">
@@ -392,8 +392,8 @@
           </div>
 
           <div class="modal-footer mt-8">
-            <button class="btn btn-premium-outline" (click)="cerrarCheckout()">Cancelar</button>
-            <button class="btn btn-premium" (click)="irARevision()">Revisar pedido</button>
+            <button class="btn btn-outline" (click)="cerrarCheckout()">Cancelar</button>
+            <button class="btn btn-primary" (click)="irARevision()">Revisar pedido</button>
           </div>
         } @else if (pasoCheckout() === 'revision') {
           <div class="modal-body">
@@ -487,9 +487,9 @@
           </div>
 
           <div class="modal-footer mt-8">
-            <button class="btn btn-premium-outline" (click)="volverADatos()" [disabled]="enviandoPedido()">Volver</button>
+            <button class="btn btn-outline" (click)="volverADatos()" [disabled]="enviandoPedido()">Volver</button>
             <button
-              class="btn btn-premium"
+              class="btn btn-primary"
               (click)="realizarPedido()"
               [disabled]="enviandoPedido() || (formEntrega.metodo_pago === 'transferencia' && !transferenciasPreparadas)">
               {{ enviandoPedido() ? 'Procesando...' : (formEntrega.metodo_pago === 'transferencia' ? 'Enviar pedido con pago reportado' : 'Confirmar y enviar pedido') }}
@@ -539,7 +539,7 @@
           </div>
 
           <div class="modal-footer mt-8">
-            <button class="btn btn-premium" (click)="irAMisPedidos()">Ir a mis pedidos</button>
+            <button class="btn btn-primary" (click)="irAMisPedidos()">Ir a mis pedidos</button>
           </div>
         }
       </div>

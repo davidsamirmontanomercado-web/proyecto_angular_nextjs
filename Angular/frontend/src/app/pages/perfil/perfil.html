@@ -10,7 +10,7 @@
     <div class="error-state panel">
       <span class="error-ic">⚠️</span>
       <p>{{ error() }}</p>
-      <button class="btn btn-premium mt-4" (click)="cargarPerfil()">Reintentar conexión</button>
+      <button class="btn btn-primary mt-4" (click)="cargarPerfil()">Reintentar conexión</button>
     </div>
   } @else if (perfil()) {
     
@@ -38,7 +38,7 @@
         </div>
 
         <div class="profile-actions-pro">
-          <a routerLink="/configuracion" class="btn btn-premium-outline">
+          <a routerLink="/configuracion" class="btn btn-outline">
             <span class="ic">⚙️</span> Configurar
           </a>
         </div>
@@ -116,7 +116,7 @@
               </div>
               <h4>Tu canal está listo</h4>
               <p>Inicia un en vivo para conectar con tus seguidores ahora.</p>
-              <button class="btn btn-premium w-full mt-6">Iniciar Live Stream</button>
+              <button class="btn btn-primary w-full mt-6">Iniciar Live Stream</button>
             </div>
 
             <div class="panel stats-mini mt-6">
@@ -138,7 +138,7 @@
           <h2>Gestionar Pedidos</h2>
           <div class="catalog-header-actions">
             @if (auth.currentUser()?.rol === 'vendedor') {
-              <a routerLink="/transferencias" class="btn btn-premium-outline">💸 Transferencias</a>
+              <a routerLink="/transferencias" class="btn btn-outline">💸 Transferencias</a>
             }
             <span class="badge-count">{{ pedidos().length }} Recibidos</span>
           </div>
@@ -213,15 +213,15 @@
                   <div class="order-actions">
                     @if (pedido.estado === 'pendiente') {
                       @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
-                        <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar</button>
+                        <button class="btn-sm btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar</button>
                       } @else {
                         <span class="payment-waiting">Esperando verificación del pago</span>
                       }
                       <button class="btn-sm btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
                     } @else if (pedido.estado === 'confirmado') {
-                      <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar Enviado</button>
+                      <button class="btn-sm btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar Enviado</button>
                     } @else if (pedido.estado === 'enviado') {
-                      <button class="btn-sm btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar Entregado</button>
+                      <button class="btn-sm btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar Entregado</button>
                     }
                     <button class="btn-sm btn-ghost" (click)="abrirDetalle(pedido)">Detalle</button>
                     @if (puedeEliminar(pedido)) {
@@ -268,7 +268,7 @@
             <div class="empty-feed-pro">
               <div class="feed-art">📺</div>
               <p>Aún no has interactuado con transmisiones. ¡El show está por comenzar!</p>
-              <button class="btn btn-premium" routerLink="/envivos">Explorar Live Streams</button>
+              <button class="btn btn-primary" routerLink="/envivos">Explorar Live Streams</button>
             </div>
           </div>
 
@@ -451,7 +451,7 @@
 
                   @if (pedido.pago_estado === 'reportado') {
                     <div class="admin-payment-actions">
-                      <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                      <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
                         (click)="gestionarPagoAdmin(pedido, 'verificar_pago')">Confirmé el ingreso en el banco</button>
                       <input type="text" [(ngModel)]="observacionesPago[pedido.id]" placeholder="Motivo si no aparece el ingreso">
                       <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
@@ -468,10 +468,10 @@
                       </p>
                       <input type="text" [(ngModel)]="referenciasOperacion[pedido.id]" placeholder="Referencia bancaria de la transferencia realizada">
                       @if (pedido.pago_estado === 'liberacion_pendiente') {
-                        <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                        <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
                           (click)="gestionarPagoAdmin(pedido, 'registrar_desembolso')">Registrar desembolso realizado</button>
                       } @else {
-                        <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                        <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
                           (click)="gestionarPagoAdmin(pedido, 'registrar_devolucion')">Registrar devolución realizada</button>
                       }
                     </div>
@@ -704,7 +704,7 @@
             @if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor') {
               <div class="seller-transfer-link">
                 <p>La gestión de esta transferencia se realiza desde la página de Transferencias.</p>
-                <a routerLink="/transferencias" class="btn btn-premium-outline">Ir a Transferencias</a>
+                <a routerLink="/transferencias" class="btn btn-outline">Ir a Transferencias</a>
               </div>
             } @else if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
                 (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado')) {
@@ -712,7 +712,7 @@
                 <label for="payment-reference">Referencia real de la transferencia</label>
                 <input id="payment-reference" type="text" [(ngModel)]="referenciaPagoComprador"
                   placeholder="Número de operación del banco o comprobante">
-                <button type="button" class="btn btn-premium" [disabled]="pagoEnProceso() === pedido.id"
+                <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
                   (click)="reportarPagoPedido(pedido.id)">
                   {{ pagoEnProceso() === pedido.id ? 'Enviando…' : 'Ya transferí · Reportar pago' }}
                 </button>
@@ -788,7 +788,7 @@
                     <span class="review-counter">{{ comentarioResena().length }}/600</span>
                     <div class="review-actions">
                       <button type="button" class="btn-sm btn-ghost" (click)="cancelarEdicionResena()">Cancelar</button>
-                      <button type="button" class="btn btn-premium btn-sm"
+                      <button type="button" class="btn btn-primary btn-sm"
                         [disabled]="calificacionSeleccionada() === 0 || guardandoResena()" (click)="guardarEdicionResena()">
                         {{ guardandoResena() ? 'Guardando…' : 'Guardar' }}
                       </button>
@@ -810,7 +810,7 @@
                     placeholder="Cuéntanos cómo fue tu experiencia con el vendedor (opcional)"></textarea>
                   <span class="review-counter">{{ comentarioResena().length }}/600</span>
                   <div class="review-actions">
-                    <button type="button" class="btn btn-premium btn-sm"
+                    <button type="button" class="btn btn-primary btn-sm"
                       [disabled]="calificacionSeleccionada() === 0 || guardandoResena()" (click)="enviarResena()">
                       {{ guardandoResena() ? 'Enviando…' : 'Enviar reseña' }}
                     </button>
@@ -824,7 +824,7 @@
         <div class="modal-footer">
           @if (editandoEntrega()) {
             <button type="button" class="btn btn-ghost" (click)="cancelarEdicion()">Cancelar</button>
-            <button type="button" class="btn btn-premium" [disabled]="guardandoPedido()" (click)="guardarEntrega()">
+            <button type="button" class="btn btn-primary" [disabled]="guardandoPedido()" (click)="guardarEntrega()">
               {{ guardandoPedido() ? 'Guardando…' : 'Guardar cambios' }}
             </button>
           } @else {
@@ -835,15 +835,15 @@
                 } @else {
                   <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
                   @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
-                    <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
+                    <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
                   } @else {
                     <span class="payment-waiting">Esperando que confirmes el ingreso desde tu Nequi</span>
                   }
                 }
               } @else if (pedido.estado === 'confirmado') {
-                <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>
+                <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>
               } @else if (pedido.estado === 'enviado') {
-                <button type="button" class="btn btn-premium" (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar entregado</button>
+                <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'entregado')">Marcar entregado</button>
               }
             }
             <button type="button" class="btn btn-ghost" (click)="cerrarDetalle()">Cerrar</button>

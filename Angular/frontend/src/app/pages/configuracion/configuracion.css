@@ -343,7 +343,7 @@
   text-transform: uppercase;
 }
 
-.btn-outline {
+.btn-password {
   width: 100%;
   padding: 16px;
   background: white;
@@ -356,7 +356,7 @@
   margin-top: 16px;
 }
 
-.btn-outline:hover:not(:disabled) {
+.btn-password:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);

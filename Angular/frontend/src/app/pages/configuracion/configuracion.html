@@ -187,7 +187,7 @@
                   <div class="input-group mt-4">
                     <textarea rows="2" [(ngModel)]="mensajeSolicitud" name="mensajeSolicitud" placeholder="Cuéntanos sobre tu negocio..."></textarea>
                   </div>
-                  <button type="button" class="btn-premium-action mt-2" (click)="solicitarSerVendedor()" [disabled]="enviandoSolicitud()">
+                  <button type="button" class="btn btn-primary mt-2" (click)="solicitarSerVendedor()" [disabled]="enviandoSolicitud()">
                     Reintentar solicitud
                   </button>
                 }
@@ -197,7 +197,7 @@
               <div class="input-group">
                 <textarea rows="2" [(ngModel)]="mensajeSolicitud" name="mensajeSolicitud" placeholder="Cuéntanos brevemente qué planeas vender..."></textarea>
               </div>
-              <button type="button" class="btn-premium-action" (click)="solicitarSerVendedor()" [disabled]="enviandoSolicitud()">
+              <button type="button" class="btn btn-primary" (click)="solicitarSerVendedor()" [disabled]="enviandoSolicitud()">
                 {{ enviandoSolicitud() ? 'Enviando...' : 'Solicitar ser vendedor' }}
               </button>
             }
@@ -365,7 +365,7 @@
               <input type="password" [(ngModel)]="confirmarPassword" placeholder="••••••••">
             </div>
             
-            <button class="btn-outline w-full" (click)="actualizarPassword()" [disabled]="loadingPass()">
+            <button class="btn-password w-full" (click)="actualizarPassword()" [disabled]="loadingPass()">
               {{ loadingPass() ? 'Procesando...' : 'Actualizar Contraseña' }}
             </button>
           </div>
