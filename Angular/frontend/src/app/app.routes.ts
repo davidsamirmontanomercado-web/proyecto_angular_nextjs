@@ -29,5 +29,8 @@ export const routes: Routes = [
   { path: 'terminos', title: 'Términos y condiciones · LiveMarket', data: { doc: 'terminos', description: 'Términos y condiciones de uso de LiveMarket, la plataforma de transmisiones en vivo para comprar y vender en Colombia.' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
   { path: 'privacidad', title: 'Política de privacidad · LiveMarket', data: { doc: 'privacidad', description: 'Política de tratamiento de datos personales de LiveMarket, conforme a la Ley 1581 de protección de datos de Colombia.' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
   { path: 'devoluciones', title: 'Políticas de devolución · LiveMarket', data: { doc: 'devoluciones', description: 'Conoce las políticas de devolución y garantía de LiveMarket conforme al Estatuto del Consumidor (Ley 1480 de Colombia).' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
+  // Páginas corporativas (públicas).
+  { path: 'nosotros', title: 'Sobre nosotros · LiveMarket', data: { description: 'Conoce LiveMarket, la plataforma colombiana de compra y venta en vivo con pagos protegidos y vendedores verificados.' }, loadComponent: () => import('./pages/nosotros/nosotros').then(m => m.NosotrosComponent) },
+  { path: 'contacto', title: 'Contacto · LiveMarket', data: { description: 'Contáctanos por WhatsApp o correo. El equipo de LiveMarket está para ayudarte con tu cuenta, tus pedidos o tus pagos.' }, loadComponent: () => import('./pages/contacto/contacto').then(m => m.ContactoComponent) },
   { path: '**', title: 'Página no encontrada · LiveMarket', loadComponent: () => import('./pages/no-encontrado/no-encontrado').then(m => m.NoEncontradoComponent) }
 ];

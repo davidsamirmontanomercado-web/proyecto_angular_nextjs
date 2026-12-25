@@ -1,0 +1,59 @@
+<app-navbar></app-navbar>
+
+<main class="container page-top">
+  <section class="contact-head fade-in">
+    <span class="contact-tag">Contacto</span>
+    <h1>Estamos para ayudarte</h1>
+    <p>
+      Escríbenos por WhatsApp para una respuesta inmediata, o déjanos un mensaje
+      y te responderemos lo antes posible.
+    </p>
+  </section>
+
+  <div class="contact-grid">
+    <aside class="contact-channels">
+      <a class="contact-card" [href]="whatsappLink" target="_blank" rel="noopener">
+        <span class="ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.4-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.7.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.4c.1-.2.2-.3.3-.5 0-.2 0-.3 0-.5 0-.1-.5-1.3-.7-1.8-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.1s.9 2.4 1 2.6c.1.2 1.7 2.7 4.2 3.7 2.1.8 2.5.7 3 .6.4 0 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.2-.2-.4-.2Z"/></svg>
+        </span>
+        <span class="contact-info">
+          <strong>WhatsApp</strong>
+          <span>{{ whatsapp }}</span>
+        </span>
+      </a>
+
+      <a class="contact-card" [href]="'mailto:' + correo">
+        <span class="ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 5.5L20 7"/></svg>
+        </span>
+        <span class="contact-info">
+          <strong>Correo</strong>
+          <span>{{ correo }}</span>
+        </span>
+      </a>
+    </aside>
+
+    <section class="contact-form panel fade-in">
+      <h2>Envíanos un mensaje</h2>
+      <form (ngSubmit)="enviar()" #f="ngForm">
+        <label>
+          Nombre
+          <input type="text" name="nombre" [(ngModel)]="nombre" placeholder="Tu nombre" autocomplete="name">
+        </label>
+        <label>
+          Correo
+          <input type="email" name="correo" [(ngModel)]="correoMensaje" required placeholder="tucorreo@ejemplo.com" autocomplete="email">
+        </label>
+        <label>
+          Mensaje
+          <textarea name="mensaje" [(ngModel)]="mensaje" rows="5" required placeholder="Cuéntanos en qué te podemos ayudar..."></textarea>
+        </label>
+        <button type="submit" class="btn btn-primary" [disabled]="enviando() || f.invalid">
+          {{ enviando() ? 'Enviando...' : 'Enviar mensaje' }}
+        </button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<app-footer></app-footer>

@@ -33,4 +33,19 @@ export class SoporteService {
       datos
     );
   }
+
+  /**
+   * Envía un mensaje del formulario general de contacto. Igual que el anterior,
+   * el correo se despacha desde el backend para no depender del dispositivo.
+   */
+  enviarMensaje(datos: {
+    nombre?: string;
+    correo: string;
+    mensaje: string;
+  }): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${this.auth.backendUrl}/api/contacto`,
+      datos
+    );
+  }
 }
