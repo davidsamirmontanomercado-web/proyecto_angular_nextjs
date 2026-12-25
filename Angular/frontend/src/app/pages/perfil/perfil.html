@@ -419,7 +419,7 @@
           </div>
 
           @if (!pedidosAdmin().length) {
-            <div class="admin-payments-empty">No hay pagos antiguos de la cuenta central pendientes de revisión.</div>
+            <div class="admin-payments-empty">No hay pagos pendientes de verificación o desembolso.</div>
           } @else {
             <div class="admin-payments-list">
               @for (pedido of pedidosAdmin(); track pedido.id) {
