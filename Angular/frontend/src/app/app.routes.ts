@@ -29,5 +29,5 @@ export const routes: Routes = [
   { path: 'terminos', title: 'Términos y condiciones · LiveMarket', data: { doc: 'terminos', description: 'Términos y condiciones de uso de LiveMarket, la plataforma de transmisiones en vivo para comprar y vender en Colombia.' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
   { path: 'privacidad', title: 'Política de privacidad · LiveMarket', data: { doc: 'privacidad', description: 'Política de tratamiento de datos personales de LiveMarket, conforme a la Ley 1581 de protección de datos de Colombia.' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
   { path: 'devoluciones', title: 'Políticas de devolución · LiveMarket', data: { doc: 'devoluciones', description: 'Conoce las políticas de devolución y garantía de LiveMarket conforme al Estatuto del Consumidor (Ley 1480 de Colombia).' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
-  { path: '**', redirectTo: '' }
+  { path: '**', title: 'Página no encontrada · LiveMarket', loadComponent: () => import('./pages/no-encontrado/no-encontrado').then(m => m.NoEncontradoComponent) }
 ];
