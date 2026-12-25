@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+
+# Páginas privadas o de gestión: no deben aparecer en Google
+Disallow: /perfil
+Disallow: /dashboard
+Disallow: /configuracion
+Disallow: /transferencias
+Disallow: /comprar
+Disallow: /crear-live
+Disallow: /admin/
+Disallow: /login
+Disallow: /registro
+Disallow: /recuperar-contrasena
+Disallow: /restablecer-contrasena
+Disallow: /google-auth
+Disallow: /tienda-bloqueada
+
+Sitemap: https://frontend-three-wine-12.vercel.app/sitemap.xml

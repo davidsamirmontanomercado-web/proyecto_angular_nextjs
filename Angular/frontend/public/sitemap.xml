@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/</loc>
+  </url>
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/envivos</loc>
+  </url>
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/categorias</loc>
+  </url>
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/terminos</loc>
+  </url>
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/privacidad</loc>
+  </url>
+  <url>
+    <loc>https://frontend-three-wine-12.vercel.app/devoluciones</loc>
+  </url>
+</urlset>
