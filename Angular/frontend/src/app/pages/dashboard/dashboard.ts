@@ -179,12 +179,6 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  icono(estado: string | null): string {
-    if (estado === 'en_vivo') return '🔴';
-    if (estado === 'programada') return '🗓️';
-    return '🎥';
-  }
-
   etiqueta(estado: string | null): string {
     switch (estado) {
       case 'en_vivo':

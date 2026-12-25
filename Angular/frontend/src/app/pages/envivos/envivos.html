@@ -38,7 +38,7 @@
           <div class="live-thumb">
             @if (l.imagen) { <img class="live-cover" [src]="l.imagen" alt="" loading="lazy" /> }
             <div class="live-badge">EN VIVO</div>
-            <div class="live-viewers">👁 {{ l.viewers }}</div>
+            <div class="live-viewers"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg> {{ l.viewers }}</div>
           </div>
           <div class="live-body">
             <div class="live-cat">{{ l.cat }}</div>

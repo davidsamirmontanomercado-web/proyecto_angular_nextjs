@@ -10,7 +10,7 @@
         <p>Hola, {{ nombre }} · Control general de LiveMarket</p>
       </div>
       <div class="dash-actions">
-        <a routerLink="/admin/usuarios" class="btn btn-primary">🛡️ Gestionar usuarios</a>
+        <a routerLink="/admin/usuarios" class="btn btn-primary"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.75 6v5.1c0 4.6 2.8 7.8 7.25 9.9 4.45-2.1 7.25-5.3 7.25-9.9V6L12 3Z"/></svg>Gestionar usuarios</a>
         <a routerLink="/envivos" class="btn btn-ghost">Ver en vivos</a>
       </div>
     </div>
@@ -51,10 +51,10 @@
       <div class="panel">
         <div class="panel-head"><h3>Acciones rápidas</h3></div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <a routerLink="/admin/usuarios" class="btn btn-primary btn-full">🛡️ Gestionar usuarios</a>
-          <a routerLink="/categorias" class="btn btn-ghost btn-full">🗂️ Explorar categorías</a>
-          <a routerLink="/envivos" class="btn btn-ghost btn-full">📺 Ver en vivos</a>
-          <a routerLink="/configuracion" class="btn btn-ghost btn-full">⚙️ Configuración</a>
+          <a routerLink="/admin/usuarios" class="btn btn-primary btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.75 6v5.1c0 4.6 2.8 7.8 7.25 9.9 4.45-2.1 7.25-5.3 7.25-9.9V6L12 3Z"/></svg>Gestionar usuarios</a>
+          <a routerLink="/categorias" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Explorar categorías</a>
+          <a routerLink="/envivos" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Ver en vivos</a>
+          <a routerLink="/configuracion" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2 12h3M19 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>Configuración</a>
           <button class="btn btn-danger btn-full" (click)="logout()">Cerrar sesión</button>
         </div>
       </div>
@@ -64,7 +64,7 @@
     <div class="dash-head">
       <div>
         <span class="vista-pill">Modo vendedor</span>
-        <h1>Hola, {{ nombre }} 🎬</h1>
+        <h1>Hola, {{ nombre }} <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="1"/><path d="M3 8l2-4h5l-2 4M11 8l2-4h5l-2 4"/></svg></h1>
         <p>Resumen de tus transmisiones y ventas en LiveMarket</p>
       </div>
       <div class="dash-actions">
@@ -98,7 +98,7 @@
           } @else {
             @for (t of misTransmisiones(); track t.id) {
               <div class="list-item">
-                <div class="list-thumb">{{ icono(t.estado) }}</div>
+                <div class="list-thumb">@if (t.estado === 'en_vivo') {<svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg>} @else if (t.estado === 'programada') {<svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>} @else {<svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg>}</div>
                 <div class="list-meta">
                   <h4>{{ t.titulo || 'Sin título' }}</h4>
                   <p>{{ meta(t) }}</p>
@@ -119,9 +119,9 @@
         <div class="panel-head"><h3>Acciones rápidas</h3></div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <a routerLink="/crear-live" class="btn btn-primary btn-full"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Crear nuevo en vivo</a>
-          <a routerLink="/perfil" class="btn btn-ghost btn-full">👤 Editar perfil</a>
-          <a routerLink="/categorias" class="btn btn-ghost btn-full">🗂️ Explorar categorías</a>
-          <a routerLink="/configuracion" class="btn btn-ghost btn-full">⚙️ Configuración</a>
+          <a routerLink="/perfil" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Editar perfil</a>
+          <a routerLink="/categorias" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Explorar categorías</a>
+          <a routerLink="/configuracion" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2 12h3M19 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>Configuración</a>
           <button class="btn btn-danger btn-full" (click)="logout()">Cerrar sesión</button>
         </div>
       </div>
@@ -131,11 +131,11 @@
     <div class="dash-head">
       <div>
         <span class="vista-pill">Modo comprador</span>
-        <h1>Hola, {{ nombre }} 🛍️</h1>
+        <h1>Hola, {{ nombre }} <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></h1>
         <p>Tu actividad de compras en LiveMarket</p>
       </div>
       <div class="dash-actions">
-        <a routerLink="/comprar" class="btn btn-primary">🛍️ Ir a la tienda</a>
+        <a routerLink="/comprar" class="btn btn-primary"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Ir a la tienda</a>
         <a routerLink="/envivos" class="btn btn-ghost">Ver en vivos</a>
       </div>
     </div>
@@ -161,7 +161,7 @@
           } @else {
             @for (item of carrito(); track $index) {
               <div class="list-item">
-                <div class="list-thumb">🛍️</div>
+                <div class="list-thumb"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
                 <div class="list-meta">
                   <h4>{{ item.producto.nombre }}</h4>
                   <p>{{ item.producto.precio | currency:'USD':'symbol':'1.0-0' }} × {{ item.cantidad }}</p>
@@ -176,11 +176,11 @@
       <div class="panel">
         <div class="panel-head"><h3>Acciones rápidas</h3></div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <a routerLink="/comprar" class="btn btn-primary btn-full">🛍️ Explorar catálogo</a>
-          <a routerLink="/envivos" class="btn btn-ghost btn-full">📺 Ver en vivos</a>
-          <a routerLink="/categorias" class="btn btn-ghost btn-full">🗂️ Explorar categorías</a>
-          <a routerLink="/perfil" class="btn btn-ghost btn-full">👤 Ver mi perfil</a>
-          <a routerLink="/configuracion" class="btn btn-ghost btn-full">⚙️ Configuración</a>
+          <a routerLink="/comprar" class="btn btn-primary btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Explorar catálogo</a>
+          <a routerLink="/envivos" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Ver en vivos</a>
+          <a routerLink="/categorias" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Explorar categorías</a>
+          <a routerLink="/perfil" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Ver mi perfil</a>
+          <a routerLink="/configuracion" class="btn btn-ghost btn-full"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2 12h3M19 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>Configuración</a>
           <button class="btn btn-danger btn-full" (click)="logout()">Cerrar sesión</button>
         </div>
       </div>

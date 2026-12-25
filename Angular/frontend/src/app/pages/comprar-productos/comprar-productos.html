@@ -12,7 +12,7 @@
           [class.active]="vistaVendedor() === 'tienda'"
           [attr.aria-selected]="vistaVendedor() === 'tienda'"
           (click)="cambiarVistaVendedor('tienda')">
-          <span class="svs-ic">🛍️</span>
+          <span class="svs-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
           <span class="svs-txt">
             <strong>Comprar</strong>
             <small>Explorar tienda</small>
@@ -25,7 +25,7 @@
           [class.active]="vistaVendedor() === 'panel'"
           [attr.aria-selected]="vistaVendedor() === 'panel'"
           (click)="cambiarVistaVendedor('panel')">
-          <span class="svs-ic">🏪</span>
+          <span class="svs-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
           <span class="svs-txt">
             <strong>Mi tienda</strong>
             <small>Gestionar ventas</small>
@@ -54,7 +54,7 @@
           [class.active]="seccionPanel() === 'productos'"
           [attr.aria-selected]="seccionPanel() === 'productos'"
           (click)="seccionPanel.set('productos')">
-          <span class="spn-ic">📦</span> Productos
+          <span class="spn-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span> Productos
         </button>
         <button
           type="button"
@@ -63,7 +63,7 @@
           [class.active]="seccionPanel() === 'pedidos'"
           [attr.aria-selected]="seccionPanel() === 'pedidos'"
           (click)="seccionPanel.set('pedidos')">
-          <span class="spn-ic">🧾</span> Pedidos
+          <span class="spn-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2z"/><path d="M9 7h6M9 11h6"/></svg></span> Pedidos
         </button>
       </nav>
 
@@ -74,7 +74,7 @@
       }
 
       <p class="seller-panel-note">
-        🔒 Cada operación se valida en el servidor: sólo puedes gestionar los productos y pedidos de tu propia tienda.
+        <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Cada operación se valida en el servidor: sólo puedes gestionar los productos y pedidos de tu propia tienda.
       </p>
     </section>
   } @else {
@@ -90,7 +90,7 @@
   <section class="filters-section panel mb-8">
     <div class="search-bar-container">
       <div class="search-input-wrapper">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
         <input 
           type="text" 
           placeholder="¿Qué estás buscando hoy?" 
@@ -151,7 +151,7 @@
     <!-- Listado de Productos -->
     <section class="products-section">
       <div class="section-title">
-        <span>✨</span> 
+        <span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.8 1.9L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-1.1z"/></svg></span> 
         {{ filtros.q ? 'Resultados para "' + filtros.q + '"' : 'Productos disponibles' }}
       </div>
       
@@ -162,7 +162,7 @@
         </div>
       } @else if (productos().length === 0) {
         <div class="empty-state py-12">
-          <div class="empty-art">🔎</div>
+          <div class="empty-art"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
           <h3>No encontramos productos</h3>
           <p>Intenta ajustar tus filtros o buscar algo diferente.</p>
           <button class="btn btn-outline mt-4" (click)="limpiarFiltros()">Ver todo el catálogo</button>
@@ -175,7 +175,7 @@
                 @if (p.imagen || p.imagenes?.[0]) {
                   <img [src]="p.imagen || p.imagenes?.[0]" [alt]="p.nombre" loading="lazy">
                 } @else {
-                  <div class="product-image-empty" aria-label="Producto sin imagen">📦</div>
+                  <div class="product-image-empty" aria-label="Producto sin imagen"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
                 }
                 <span class="product-cat">{{ p.categoria }}</span>
                 @if (p.etiquetas?.length) {
@@ -187,7 +187,7 @@
                 <p class="product-desc">{{ p.descripcion }}</p>
                 @if (p.vendedor_nombre) {
                   <div class="product-vendedor">
-                    <span class="ic">🏪</span> {{ p.vendedor_nombre }}
+                    <span class="ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span> {{ p.vendedor_nombre }}
                   </div>
                   <button
                     type="button"
@@ -245,7 +245,7 @@
         <div class="cart-items">
           @if (carrito().length === 0) {
             <div class="empty-cart">
-              <div class="empty-icon">🛍️</div>
+              <div class="empty-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
               <p style="font-weight: 700; color: var(--text); margin-bottom: 4px;">Tu carrito está vacío</p>
               <span style="font-size: 13px;">Explora el catálogo y añade tus productos favoritos.</span>
             </div>
@@ -255,7 +255,7 @@
                 @if (item.producto.imagen || item.producto.imagenes?.[0]) {
                   <img [src]="item.producto.imagen || item.producto.imagenes?.[0]" [alt]="item.producto.nombre" class="item-thumb">
                 } @else {
-                  <div class="item-thumb item-thumb-empty" aria-label="Producto sin imagen">📦</div>
+                  <div class="item-thumb item-thumb-empty" aria-label="Producto sin imagen"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
                 }
                 <div class="item-details">
                   <h4>{{ item.producto.nombre }}</h4>
@@ -268,7 +268,7 @@
                       <button (click)="actualizarCantidad($index, 1)">+</button>
                     </div>
                     <button class="btn-remove" (click)="eliminarDelCarrito($index)" title="Eliminar del carrito">
-                      🗑️
+                      <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>
                     </button>
                   </div>
                 </div>
@@ -287,13 +287,13 @@
               <span class="total-price">{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
             </div>
             <p class="empresas-nota">
-              🏪 Se enviará a {{ carritoPorEmpresa.length }} empresa(s)
+              <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg> Se enviará a {{ carritoPorEmpresa.length }} empresa(s)
             </p>
             <button class="btn-checkout" (click)="confirmarPedido()">
               Finalizar Pedido
             </button>
             <p style="text-align: center; font-size: 12px; color: var(--text-soft); margin-top: 16px;">
-              🔒 Pago seguro procesado por LiveMarket
+              <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Pago seguro procesado por LiveMarket
             </p>
           </div>
         }
@@ -311,7 +311,7 @@
             @else if (pasoCheckout() === 'revision') { Confirmar Pedido }
             @else { Pedido recibido }
           </h2>
-          <button class="btn-close" (click)="cerrarCheckout()">×</button>
+          <button class="btn-close" (click)="cerrarCheckout()"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
 
         <div class="checkout-steps">
@@ -360,7 +360,7 @@
                   <label class="payment-option">
                     <input type="radio" name="pago" [(ngModel)]="formEntrega.metodo_pago" value="transferencia">
                     <div class="option-content">
-                      <span class="ic">🏦</span>
+                      <span class="ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M2 21h20"/></svg></span>
                       <div class="det">
                         <strong>Transferencia</strong>
                         <span>Nequi directo a cada vendedor</span>
@@ -370,7 +370,7 @@
                   <label class="payment-option">
                     <input type="radio" name="pago" [(ngModel)]="formEntrega.metodo_pago" value="contraentrega">
                     <div class="option-content">
-                      <span class="ic">🚚</span>
+                      <span class="ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span>
                       <div class="det">
                         <strong>Contra Entrega</strong>
                         <span>Paga al recibir el producto</span>
@@ -400,7 +400,7 @@
             <p class="instruction">Revisa y confirma todos los datos. Al enviar, cada empresa recibirá su pedido.</p>
 
             <div class="review-block mt-6">
-              <label class="review-label">📍 Entrega</label>
+              <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Entrega</label>
               <div class="review-card">
                 <p><strong>{{ formEntrega.municipio }}</strong>, {{ formEntrega.ciudad }}</p>
                 <p>{{ formEntrega.direccion }}</p>
@@ -411,7 +411,7 @@
             </div>
 
             <div class="review-block mt-4">
-              <label class="review-label">💳 Forma de pago</label>
+              <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Forma de pago</label>
               <div class="review-card">
                 <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia directa a cada vendedor por Nequi' }}</p>
                 @if (formEntrega.metodo_pago === 'transferencia') {
@@ -425,7 +425,7 @@
                             <span>Nequi</span>
                             <strong class="copyable">
                               {{ cuenta.nequi_numero }}
-                              <button type="button" class="btn-copy" (click)="copiar(cuenta.nequi_numero || '')" title="Copiar número de Nequi">📋</button>
+                              <button type="button" class="btn-copy" (click)="copiar(cuenta.nequi_numero || '')" title="Copiar número de Nequi"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
                             </strong>
                           </div>
                         }
@@ -463,7 +463,7 @@
             </div>
 
             <div class="review-block mt-4">
-              <label class="review-label">🏪 Empresas destino ({{ carritoPorEmpresa.length }})</label>
+              <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg> Empresas destino ({{ carritoPorEmpresa.length }})</label>
               @for (grupo of carritoPorEmpresa; track grupo.vendedorId) {
                 <div class="review-card mt-3">
                   <div class="empresa-head">
@@ -498,7 +498,7 @@
         } @else {
           <div class="modal-body">
             <div class="success-head">
-              <div class="success-ic">✅</div>
+              <div class="success-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.4 12 2.4 2.4L16 9"/></svg></div>
               <h3>{{ formEntrega.metodo_pago === 'transferencia' ? 'Pedido recibido; pago pendiente de verificación' : '¡Pedido creado con éxito!' }}</h3>
               <p class="instruction">
                 @if (formEntrega.metodo_pago === 'transferencia') {
@@ -521,7 +521,7 @@
             @if (formEntrega.metodo_pago === 'transferencia') {
               @for (grupo of gruposPedidoTransferencia(); track grupo.vendedorId) {
                 <div class="review-block mt-4">
-                  <label class="review-label">🏦 {{ grupo.vendedorNombre }} · {{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }}</label>
+                  <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M2 21h20"/></svg> {{ grupo.vendedorNombre }} · {{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }}</label>
                   <div class="transfer-box">
                     <p class="transfer-note">Nequi: <strong>{{ cuentaPagoVendedor(grupo.vendedorId)?.nequi_numero }}</strong> · Titular: <strong>{{ cuentaPagoVendedor(grupo.vendedorId)?.nequi_titular }}</strong></p>
                     <p class="transfer-note">Referencia reportada: <strong>{{ referenciasPagoVendedores[grupo.vendedorId] }}</strong></p>
@@ -532,7 +532,7 @@
             } @else {
               <div class="review-block mt-6">
                 <div class="transfer-box">
-                  <p class="transfer-note">Pagas contra entrega cuando recibas tus productos. 🚚</p>
+                  <p class="transfer-note">Pagas contra entrega cuando recibas tus productos. <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></p>
                 </div>
               </div>
             }
@@ -567,7 +567,7 @@
               }
             }
           </div>
-          <button class="btn-close" (click)="cerrarResenas()" aria-label="Cerrar reseñas">×</button>
+          <button class="btn-close" (click)="cerrarResenas()" aria-label="Cerrar reseñas"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
 
         <div class="modal-body">
@@ -578,7 +578,7 @@
             </div>
           } @else if (resenasVendedor().length === 0) {
             <div class="empty-resenas">
-              <div class="empty-art">💬</div>
+              <div class="empty-art"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9 9 0 0 1-3.4-.7L4 21l1.2-3.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg></div>
               <p>Este vendedor aún no tiene reseñas.</p>
             </div>
           } @else {

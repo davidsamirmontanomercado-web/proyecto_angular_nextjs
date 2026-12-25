@@ -150,10 +150,10 @@
   color: var(--cat-accent);
 }
 
-.cat-emoji {
-  font-size: 27px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 2px rgba(20, 25, 35, 0.08));
+.cat-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
 }
 
 .cat-icon img {

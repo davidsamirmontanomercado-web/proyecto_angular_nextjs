@@ -19,7 +19,7 @@
     <div class="auth-form">
       @if (tokenError()) {
         <div class="status-card error">
-          <div class="status-ico">⚠️</div>
+          <div class="status-ico"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></div>
           <h2>Enlace no válido</h2>
           <p class="lead">{{ tokenError() }}</p>
           <div class="actions-stack">
@@ -34,7 +34,7 @@
       } @else if (exito()) {
         <div class="status-card success">
           <div class="status-ico-glow">
-            <div class="success-ico">🛡️</div>
+            <div class="success-ico"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.75 6v5.1c0 4.6 2.8 7.8 7.25 9.9 4.45-2.1 7.25-5.3 7.25-9.9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
           </div>
           <h2>¡Cuenta Protegida!</h2>
           <p class="lead">Tu contraseña ha sido actualizada con éxito. Tu cuenta ahora es más segura.</p>
@@ -51,7 +51,7 @@
 
           @if (errorMsg()) {
             <div class="alert alert-error show">
-              <span class="alert-ico">⚠️</span>
+              <span class="alert-ico"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></svg></span>
               {{ errorMsg() }}
             </div>
           }
@@ -59,11 +59,11 @@
           <div class="field">
             <label class="field-label">Nueva contraseña</label>
             <div class="input-with-icon">
-              <span class="ico">🔒</span>
+              <span class="ico"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
               <input [type]="mostrarPass() ? 'text' : 'password'" class="field-input" placeholder="••••••••"
                      [(ngModel)]="pass" name="pass" required>
               <button type="button" class="toggle-pass" (click)="mostrarPass.set(!mostrarPass())">
-                {{ mostrarPass() ? '🙈' : '👁️' }}
+                @if (mostrarPass()) { <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6c2 0 3.7.6 5.1 1.4M22 12s-1.4 2.4-4 4.1"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.5"/><path d="M4 4l16 16"/></svg> } @else { <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg> }
               </button>
             </div>
             
@@ -85,18 +85,18 @@
           <div class="field">
             <label class="field-label">Confirmar contraseña</label>
             <div class="input-with-icon">
-              <span class="ico">�️</span>
+              <span class="ico"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
               <input [type]="mostrarPass2() ? 'text' : 'password'" class="field-input" placeholder="••••••••"
                      [(ngModel)]="pass2" name="pass2" required>
               <button type="button" class="toggle-pass" (click)="mostrarPass2.set(!mostrarPass2())">
-                {{ mostrarPass2() ? '🙈' : '👁️' }}
+                @if (mostrarPass2()) { <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6c2 0 3.7.6 5.1 1.4M22 12s-1.4 2.4-4 4.1"/><path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7c1.2 0 2.3-.2 3.3-.5"/><path d="M4 4l16 16"/></svg> } @else { <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg> }
               </button>
             </div>
             @if (pass2) {
               @if (pass !== pass2) {
                 <div class="match-status error">Las contraseñas no coinciden</div>
               } @else {
-                <div class="match-status success">✓ Las contraseñas coinciden</div>
+                <div class="match-status success"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Las contraseñas coinciden</div>
               }
             }
           </div>

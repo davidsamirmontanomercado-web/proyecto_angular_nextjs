@@ -30,7 +30,7 @@
     </div>
   } @else if (pedidosFiltrados.length === 0) {
     <div class="vp-empty">
-      <span class="vp-empty-art">📦</span>
+      <span class="vp-empty-art"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>
       <h3>{{ filtroEstado() === 'todos' ? 'Aún no tienes pedidos' : 'Sin pedidos en este estado' }}</h3>
       <p>Tus ventas aparecerán aquí cuando los clientes compren tus productos.</p>
     </div>
@@ -99,7 +99,7 @@
               }
               <button type="button" class="vp-ghost" (click)="abrirDetalle(pedido)">Detalle</button>
               @if (puedeEliminar(pedido)) {
-                <button type="button" class="vp-danger-ghost" (click)="pedirEliminar(pedido)" title="Eliminar pedido">🗑️</button>
+                <button type="button" class="vp-danger-ghost" (click)="pedirEliminar(pedido)" title="Eliminar pedido"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></button>
               }
             </div>
           </div>
@@ -119,27 +119,27 @@
             {{ etiquetaEstado(pedido.estado) | uppercase }}
           </div>
         </div>
-        <button type="button" class="modal-close" (click)="cerrarDetalle()" aria-label="Cerrar">✕</button>
+        <button type="button" class="modal-close" (click)="cerrarDetalle()" aria-label="Cerrar"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
 
       <div class="modal-body">
         <div class="vp-detail-section">
           <h4>Cliente</h4>
           <div class="vp-detail-list">
-            <div class="vp-detail-row"><span>👤 Nombre</span><strong>{{ pedido.comprador?.nombre }}</strong></div>
-            <div class="vp-detail-row"><span>📧 Correo</span><strong>{{ pedido.comprador?.correo }}</strong></div>
+            <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> Nombre</span><strong>{{ pedido.comprador?.nombre }}</strong></div>
+            <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg> Correo</span><strong>{{ pedido.comprador?.correo }}</strong></div>
           </div>
         </div>
 
         <div class="vp-detail-section">
           <h4>Datos de entrega</h4>
           <div class="vp-detail-list">
-            <div class="vp-detail-row"><span>📍 Entrega</span><strong>{{ pedido.municipio }}, {{ pedido.ciudad }}</strong></div>
-            <div class="vp-detail-row"><span>🏠 Dirección</span><strong>{{ pedido.direccion }}</strong></div>
+            <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 0 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> Entrega</span><strong>{{ pedido.municipio }}, {{ pedido.ciudad }}</strong></div>
+            <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/></svg> Dirección</span><strong>{{ pedido.direccion }}</strong></div>
             @if (pedido.referencia_entrega) {
-              <div class="vp-detail-row"><span>📝 Referencia</span><strong>{{ pedido.referencia_entrega }}</strong></div>
+              <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg> Referencia</span><strong>{{ pedido.referencia_entrega }}</strong></div>
             }
-            <div class="vp-detail-row"><span>💳 Forma de pago</span><strong>{{ pedido.metodo_pago }}</strong></div>
+            <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Forma de pago</span><strong>{{ pedido.metodo_pago }}</strong></div>
           </div>
         </div>
 
@@ -147,13 +147,13 @@
           <h4>Pago</h4>
           <div class="vp-detail-list">
             <div class="vp-detail-row">
-              <span>🔐 Estado del pago</span>
+              <span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/></svg> Estado del pago</span>
               <span class="vp-pay" [style.background]="getPagoColor(pedido.pago_estado)">
                 {{ etiquetaPago(pedido.pago_estado) }}
               </span>
             </div>
             @if (pedido.pago_referencia) {
-              <div class="vp-detail-row"><span>📝 Referencia</span><strong>{{ pedido.pago_referencia }}</strong></div>
+              <div class="vp-detail-row"><span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg> Referencia</span><strong>{{ pedido.pago_referencia }}</strong></div>
             }
           </div>
           @if (pedido.metodo_pago === 'transferencia' && pedido.pago_estado === 'reportado') {
@@ -211,7 +211,7 @@
 @if (pedidoAEliminar(); as pedido) {
   <div class="modal-backdrop" (click)="cancelarEliminar()">
     <div class="modal-content-pro vp-confirm-modal" (click)="$event.stopPropagation()">
-      <div class="vp-confirm-icon">🗑️</div>
+      <div class="vp-confirm-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg></div>
       <h3>¿Eliminar el pedido #{{ pedido.id }}?</h3>
       <p>Esta acción no se puede deshacer. El pedido desaparecerá de tu historial.</p>
       <div class="modal-footer center">

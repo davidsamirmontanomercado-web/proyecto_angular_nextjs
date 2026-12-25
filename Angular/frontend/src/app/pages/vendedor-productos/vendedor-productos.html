@@ -7,7 +7,7 @@
     </div>
     <div class="products-heading-actions">
       <button type="button" class="products-secondary" (click)="gestionarTodo()">Gestionar todo →</button>
-      <button type="button" class="products-primary" (click)="abrirCrear()">＋ Subir producto</button>
+      <button type="button" class="products-primary" (click)="abrirCrear()"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Subir producto</button>
     </div>
   </div>
 
@@ -19,7 +19,7 @@
       </div>
     } @else if (productos().length === 0) {
       <div class="products-empty">
-        <span class="empty-icon">▧</span>
+        <span class="empty-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 1.5-6h15L21 10"/><path d="M4 10v10h16V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span>
         <h3>Tu vitrina está vacía</h3>
         <p>Sube tus mejores productos para que tus clientes puedan comprarlos durante tus transmisiones.</p>
         <button type="button" class="products-primary" (click)="abrirCrear()">Subir primer producto</button>
@@ -32,7 +32,7 @@
               @if (imagenPrincipal(producto); as imagen) {
                 <img [src]="imagen" [alt]="producto.nombre" loading="lazy">
               } @else {
-                <span aria-label="Producto sin imagen">📦</span>
+                <span aria-label="Producto sin imagen"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>
               }
               <span class="publication-pill" [class.paused]="producto.estado_publicacion !== 'activo'">
                 {{ producto.estado_publicacion === 'activo' ? 'Publicado' : 'Pausado' }}
@@ -71,7 +71,7 @@
           <span class="products-eyebrow">Administración de tienda</span>
           <h2 id="product-modal-title">{{ productoEditando() ? 'Editar producto' : 'Publicar producto' }}</h2>
         </div>
-        <button type="button" class="product-modal-close" (click)="cerrarModal()" aria-label="Cerrar">×</button>
+        <button type="button" class="product-modal-close" (click)="cerrarModal()" aria-label="Cerrar"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </header>
 
       <form id="product-form" class="product-form" (ngSubmit)="guardarProducto()">
@@ -170,7 +170,7 @@
           </div>
           <label class="image-picker">
             <input type="file" accept="image/*" multiple (change)="agregarImagenes($event)">
-            <span>＋ Seleccionar imágenes</span>
+            <span><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Seleccionar imágenes</span>
             <small>También puedes seleccionar archivos. Hasta 5 imágenes en total.</small>
           </label>
           @if (form.imagenes.length > 0) {
@@ -178,7 +178,7 @@
               @for (imagen of form.imagenes; track $index) {
                 <div class="product-image-preview">
                   <img [src]="imagen" alt="Vista previa del producto">
-                  <button type="button" (click)="quitarImagen($index)" aria-label="Quitar imagen">×</button>
+                  <button type="button" (click)="quitarImagen($index)" aria-label="Quitar imagen"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
                 </div>
               }
             </div>
