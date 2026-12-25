@@ -320,6 +320,21 @@
 .promo-strip-body{display:flex;flex-direction:column;gap:2px}
 .promo-strip-name{font-size:12.5px;font-weight:600;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .promo-strip-price{font-size:12.5px;font-weight:800;color:#059669}
+/* Corazón de favoritos (producto destacado y franja de promocionados). */
+.fav-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:50%;cursor:pointer;
+  background:rgba(15,23,42,.55);border:1px solid rgba(255,255,255,.24);
+  color:#fff;transition:transform var(--dur,150ms) var(--ease,ease),background var(--dur,150ms) var(--ease,ease),color var(--dur,150ms) var(--ease,ease);
+}
+.fav-btn .svgi{font-size:15px}
+.fav-btn:hover{transform:scale(1.08);background:rgba(15,23,42,.75)}
+.fav-btn.on{color:#f43f5e;background:rgba(244,63,94,.16);border-color:rgba(244,63,94,.5)}
+.fav-btn.on .svgi path{fill:currentColor}
+.fav-btn:disabled{opacity:.6;cursor:default;transform:none}
+.fav-btn-sm{width:26px;height:26px}
+.fav-btn-sm .svgi{font-size:13px}
+.fav-btn-sm.on{color:#e11d48;background:transparent;border-color:transparent}
 .host-error{
   font-size:12.5px;font-weight:600;color:#b91c1c;
   background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);

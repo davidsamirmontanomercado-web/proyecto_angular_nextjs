@@ -162,6 +162,17 @@
               <div class="promo-name">{{ prod.nombre }}</div>
               <div class="promo-price">${{ prod.precio }}</div>
             </div>
+            <button
+              type="button"
+              class="fav-btn"
+              [class.on]="esFavorito(prod.producto_id)"
+              [disabled]="favoritoProcesando(prod.producto_id)"
+              (click)="toggleFavorito(prod.producto_id)"
+              [attr.aria-label]="esFavorito(prod.producto_id) ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+              [attr.aria-pressed]="esFavorito(prod.producto_id)"
+            >
+              <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+            </button>
           </div>
         }
         <button class="chat-fab" (click)="toggleChat()" [class.open]="chatVisible">
@@ -322,6 +333,19 @@
                   <div class="promo-strip-name">{{ p.nombre }}</div>
                   <div class="promo-strip-price">${{ p.precio }}</div>
                 </div>
+                @if (!esAnfitrion) {
+                  <button
+                    type="button"
+                    class="fav-btn fav-btn-sm"
+                    [class.on]="esFavorito(p.producto_id)"
+                    [disabled]="favoritoProcesando(p.producto_id)"
+                    (click)="toggleFavorito(p.producto_id)"
+                    [attr.aria-label]="esFavorito(p.producto_id) ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+                    [attr.aria-pressed]="esFavorito(p.producto_id)"
+                  >
+                    <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+                  </button>
+                }
               </div>
             }
           </div>

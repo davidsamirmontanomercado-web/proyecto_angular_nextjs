@@ -6,6 +6,7 @@ import { FooterComponent } from '../../shared/footer/footer';
 import { PerfilService, PerfilData } from '../../services/perfil.service';
 import { PedidosService, Pedido, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ResenasService, Resena } from '../../services/resenas.service';
+import { FavoritosService, FavoritoProducto } from '../../services/favoritos.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { CommonModule } from '@angular/common';
@@ -23,6 +24,7 @@ export class PerfilComponent implements OnInit {
   private perfilService = inject(PerfilService);
   private pedidosService = inject(PedidosService);
   private resenasService = inject(ResenasService);
+  private favoritosService = inject(FavoritosService);
   private toast = inject(ToastService);
 
   perfil = signal<PerfilData | null>(null);
@@ -51,6 +53,11 @@ export class PerfilComponent implements OnInit {
   guardandoResena = signal(false);
   resenaAEliminar = signal<Resena | null>(null);
   editandoResena = signal(false);
+
+  // --- Favoritos del comprador (lista de deseos) ---
+  favoritos = signal<FavoritoProducto[]>([]);
+  favoritosCargando = signal(false);
+  favoritosAbiertos = signal(false);
 
   formEdicion = {
     ciudad: '',
@@ -92,6 +99,37 @@ export class PerfilComponent implements OnInit {
     this.cargarPedidos();
     this.cargarInfoPago();
     if (!this.esVistaVendedor) this.cargarMisResenas();
+    if (!this.esVistaVendedor) this.cargarFavoritos();
+  }
+
+  /** Carga los productos guardados como favoritos por el comprador. */
+  cargarFavoritos() {
+    this.favoritosCargando.set(true);
+    this.favoritosService.getFavoritos().subscribe({
+      next: (res) => {
+        this.favoritos.set(res.data ?? []);
+        this.favoritosCargando.set(false);
+      },
+      error: () => {
+        this.favoritos.set([]);
+        this.favoritosCargando.set(false);
+      }
+    });
+  }
+
+  toggleFavoritos() {
+    this.favoritosAbiertos.update(v => !v);
+  }
+
+  /** Quita un producto de la lista de favoritos (desde el panel del perfil). */
+  quitarFavorito(productoId: string) {
+    this.favoritosService.quitar(productoId).subscribe({
+      next: () => {
+        this.favoritos.update(list => list.filter(f => f.producto_id !== productoId));
+        this.toast.ok('Quitado de favoritos');
+      },
+      error: () => this.toast.err('No se pudo quitar de favoritos.')
+    });
   }
 
   /** Carga las reseñas escritas por el comprador y las indexa por pedido. */

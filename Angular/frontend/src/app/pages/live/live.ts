@@ -37,6 +37,7 @@ import { Producto, ProductosService } from '../../services/productos.service';
 import { MensajeChat, MensajesChatService } from '../../services/mensajes-chat.service';
 import { ReaccionesService, ResumenReacciones } from '../../services/reacciones.service';
 import { SeguimientosService } from '../../services/seguimientos.service';
+import { FavoritosService } from '../../services/favoritos.service';
 
 interface Recomendado {
   id: string;
@@ -78,6 +79,7 @@ export class LiveComponent implements OnInit, OnDestroy {
   private chat = inject(MensajesChatService);
   private reacciones = inject(ReaccionesService);
   private seguimientos = inject(SeguimientosService);
+  private favoritos = inject(FavoritosService);
   private toast = inject(ToastService);
   auth = inject(AuthService);
 
@@ -148,6 +150,8 @@ export class LiveComponent implements OnInit, OnDestroy {
   seleccionProductos = signal<string[]>([]);
   catalogoCargando = signal(false);
   productosGuardando = signal(false);
+  /** Corazones con una petición de favorito en curso (evita dobles clics). */
+  favoritosEnProceso = signal<Set<string>>(new Set());
   /** El anfitrión abre/cierra el selector de productos. */
   selectorProductosVisible = false;
 
@@ -453,6 +457,8 @@ export class LiveComponent implements OnInit, OnDestroy {
 
     this.cargarMensajes(id);
     this.cargarEstadoLike(id);
+    // Favoritos de productos: se cargan los IDs para marcar los corazones.
+    this.favoritos.cargarIds();
     // El seguimiento resuelve también la propiedad de la transmisión: de ahí
     // sale si corresponde registrar presencia (el anfitrión no cuenta).
     this.cargarEstadoSeguimiento(id);
@@ -637,6 +643,49 @@ export class LiveComponent implements OnInit, OnDestroy {
         this.seguirProcesando.set(false);
         this.toast.err(this.mensajeError(err, 'No se pudo actualizar el seguimiento.'));
       }
+    });
+  }
+
+  // ---- Favoritos de productos (lista de deseos) ---------------------------
+  /** ¿El producto promocionado está guardado en favoritos por el usuario? */
+  esFavorito(productoId: string): boolean {
+    return this.favoritos.ids().has(productoId);
+  }
+
+  /** ¿Hay una operación de favorito en curso para ese producto? */
+  favoritoProcesando(productoId: string): boolean {
+    return this.favoritosEnProceso().has(productoId);
+  }
+
+  /** Alterna (guarda/quita) un producto promocionado en favoritos. */
+  toggleFavorito(productoId: string): void {
+    if (!productoId || this.favoritoProcesando(productoId)) return;
+    if (!this.haySesion()) {
+      this.toast.err('Inicia sesión para guardar favoritos.');
+      return;
+    }
+    const yaEs = this.esFavorito(productoId);
+    this.marcarFavoritoEnProceso(productoId, true);
+    const operacion = yaEs ? this.favoritos.quitar(productoId) : this.favoritos.agregar(productoId);
+
+    operacion.subscribe({
+      next: () => {
+        this.marcarFavoritoEnProceso(productoId, false);
+        this.toast.ok(yaEs ? 'Quitado de favoritos' : 'Guardado en favoritos');
+      },
+      error: (err: ErrorHttp) => {
+        this.marcarFavoritoEnProceso(productoId, false);
+        this.toast.err(this.mensajeError(err, 'No se pudieron actualizar los favoritos.'));
+      }
+    });
+  }
+
+  private marcarFavoritoEnProceso(productoId: string, enProceso: boolean): void {
+    this.favoritosEnProceso.update((s) => {
+      const next = new Set(s);
+      if (enProceso) next.add(productoId);
+      else next.delete(productoId);
+      return next;
     });
   }
 
