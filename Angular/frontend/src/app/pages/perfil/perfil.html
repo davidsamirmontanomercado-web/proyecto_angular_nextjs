@@ -324,6 +324,7 @@
                       </span>
                     </div>
                     <div class="buyer-order-actions">
+                      <button class="btn-sm btn-ghost" (click)="abrirRastreo(pedido)">Rastrear</button>
                       <button class="btn-sm btn-ghost" (click)="abrirDetalle(pedido)">Detalle</button>
                       @if (pedido.estado === 'pendiente') {
                         <button class="btn-sm btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Cancelar</button>
@@ -744,6 +745,57 @@
               <button type="button" class="btn btn-danger" (click)="pedirEliminar(pedido)">Eliminar</button>
             }
           }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: Rastrear pedido -->
+  @if (rastreoPedido(); as pedido) {
+    <div class="modal-backdrop" (click)="cerrarRastreo()">
+      <div class="modal-content-pro tracking-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-header-info">
+            <h2>Rastreo del pedido #{{ pedido.id }}</h2>
+            <div class="order-status" [style.background]="getEstadoColor(pedido.estado)">
+              {{ etiquetaEstado(pedido.estado) | uppercase }}
+            </div>
+          </div>
+          <button type="button" class="modal-close" (click)="cerrarRastreo()" aria-label="Cerrar"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="tracking-pay">
+            <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">{{ etiquetaPago(pedido.pago_estado) }}</span>
+            <strong>{{ pedido.total | currency:'USD':'symbol':'1.0-0' }}</strong>
+          </div>
+
+          <ol class="tracking-timeline">
+            @for (paso of pasosRastreo(pedido); track paso.titulo) {
+              <li class="tracking-step" [class.completado]="paso.estado === 'completado'" [class.actual]="paso.estado === 'actual'">
+                <span class="tracking-dot"></span>
+                <div class="tracking-info">
+                  <strong>{{ paso.titulo }}</strong>
+                  <span>{{ paso.detalle }}</span>
+                </div>
+              </li>
+            }
+          </ol>
+
+          @if (pedido.estado === 'cancelado') {
+            <p class="tracking-cancel">Este pedido fue cancelado. Si ya habías pagado, LiveMarket gestiona la devolución del dinero.</p>
+          }
+
+          <div class="tracking-dest">
+            <h4>Entrega</h4>
+            <p>{{ pedido.direccion }} · {{ pedido.municipio }}, {{ pedido.ciudad }}</p>
+            @if (pedido.referencia_entrega) { <p>Referencia: {{ pedido.referencia_entrega }}</p> }
+            @if (pedido.vendedor?.nombre) { <p>Vendedor: {{ pedido.vendedor.nombre }}</p> }
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="cerrarRastreo()">Cerrar</button>
         </div>
       </div>
     </div>

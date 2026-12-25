@@ -37,6 +37,7 @@ export class PerfilComponent implements OnInit {
   editandoEntrega = signal(false);
   guardandoPedido = signal(false);
   pedidoAEliminar = signal<Pedido | null>(null);
+  rastreoPedido = signal<Pedido | null>(null);
 
   // --- Pagos manuales (escrow: LiveMarket retiene y libera) ---
   infoPago = signal<InfoPagoTransferencia | null>(null);
@@ -175,6 +176,47 @@ export class PerfilComponent implements OnInit {
   cerrarDetalle() {
     this.pedidoDetalle.set(null);
     this.editandoEntrega.set(false);
+  }
+
+  // --- Rastreo del pedido ---
+
+  abrirRastreo(pedido: Pedido) {
+    this.rastreoPedido.set(pedido);
+  }
+
+  cerrarRastreo() {
+    this.rastreoPedido.set(null);
+  }
+
+  /** Pasos del rastreo y en qué punto va el pedido (derivado del estado real). */
+  pasosRastreo(pedido: Pedido): { titulo: string; detalle: string; estado: 'completado' | 'actual' | 'pendiente' }[] {
+    const orden: Pedido['estado'][] = ['pendiente', 'confirmado', 'enviado', 'entregado'];
+    const indice = orden.indexOf(pedido.estado);
+    const cancelado = pedido.estado === 'cancelado';
+
+    const base = [
+      { titulo: 'Pedido realizado', detalle: this.formatearFecha(pedido.created_at) },
+      { titulo: 'Confirmado por el vendedor', detalle: 'El vendedor prepara tu pedido' },
+      { titulo: 'En camino', detalle: `Va hacia ${pedido.municipio}, ${pedido.ciudad}` },
+      { titulo: 'Entregado', detalle: 'Recibes tu compra' }
+    ];
+
+    return base.map((paso, i) => {
+      let estado: 'completado' | 'actual' | 'pendiente';
+      if (cancelado) estado = i === 0 ? 'completado' : 'pendiente';
+      else if (i < indice) estado = 'completado';
+      else if (i === indice) estado = 'actual';
+      else estado = 'pendiente';
+      return { ...paso, estado };
+    });
+  }
+
+  /** Fecha corta en formato es-CO. */
+  private formatearFecha(iso?: string): string {
+    if (!iso) return '';
+    const fecha = new Date(iso);
+    if (isNaN(fecha.getTime())) return '';
+    return fecha.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   iniciarEdicion() {
