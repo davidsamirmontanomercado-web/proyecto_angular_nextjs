@@ -1155,76 +1155,7 @@ body[data-vista="administrador"] .profile-cover {
   font-size: 13px;
 }
 
-.admin-payments-panel { padding: 26px; }
-.admin-payments-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.admin-payments-head h3 { margin: 5px 0; font-size: 20px; }
-.admin-payments-head p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
-.admin-payments-empty {
-  padding: 24px;
-  border: 1px dashed var(--border-soft);
-  border-radius: 16px;
-  color: var(--text-soft);
-  text-align: center;
-}
-.admin-payments-list { display: grid; gap: 14px; }
-.admin-payment-card {
-  padding: 18px;
-  border: 1px solid var(--border-soft);
-  border-radius: 18px;
-  background: var(--bg-soft);
-}
-.admin-payment-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.admin-payment-card-head > div { display: grid; gap: 4px; }
-.admin-payment-card-head > div > strong { font-size: 15px; }
-.admin-payment-card-head > div > span { color: var(--text-mute); font-size: 12px; }
-.admin-payment-meta {
-  display: grid;
-  gap: 7px;
-  margin-top: 14px;
-  color: var(--text-soft);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.admin-payment-meta b { color: var(--text); }
-.admin-payment-note { color: #b91c1c; }
-.admin-payment-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-soft);
-}
-.admin-payment-actions p {
-  flex: 1 1 100%;
-  margin: 0;
-  color: var(--text-soft);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.admin-payment-actions input { flex: 1 1 240px; }
-.admin-payment-actions button:disabled,
 .payment-report-form button:disabled { opacity: 0.55; cursor: not-allowed; }
-
-@media (max-width: 640px) {
-  .admin-payments-panel { padding: 18px; }
-  .admin-payments-head { flex-direction: column; }
-  .admin-payment-card-head { align-items: flex-start; flex-direction: column; }
-  .admin-payment-actions { align-items: stretch; flex-direction: column; }
-  .admin-payment-actions input { flex: auto; }
-}
 
 /* ============ CALIFICAR VENDEDOR (reseñas) ============ */
 .review-form,

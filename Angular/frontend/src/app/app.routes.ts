@@ -24,6 +24,7 @@ export const routes: Routes = [
   { path: 'categorias', canActivate: [tiendaBloqueadaGuard], loadComponent: () => import('./pages/categorias/categorias').then(m => m.CategoriasComponent) },
   { path: 'configuracion', canActivate: [authGuard, tiendaBloqueadaGuard], loadComponent: () => import('./pages/configuracion/configuracion').then(m => m.ConfiguracionComponent) },
   { path: 'admin/usuarios', canActivate: [adminGuard], loadComponent: () => import('./pages/admin-usuarios/admin-usuarios').then(m => m.AdminUsuariosComponent) },
+  { path: 'admin/pagos', canActivate: [adminGuard], loadComponent: () => import('./pages/admin-pagos/admin-pagos').then(m => m.AdminPagosComponent) },
   // Documentos legales (públicos, sin guard).
   { path: 'terminos', data: { doc: 'terminos' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },
   { path: 'privacidad', data: { doc: 'privacidad' }, loadComponent: () => import('./pages/legal/legal').then(m => m.LegalComponent) },

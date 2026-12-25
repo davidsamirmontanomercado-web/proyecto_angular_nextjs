@@ -1,0 +1,158 @@
+.admin-pagos-page { padding-bottom: 80px; }
+
+.system-tag {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--accent);
+  letter-spacing: 2px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.admin-pagos-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.admin-pagos-head h1 { margin: 6px 0; font-size: 30px; letter-spacing: -1px; }
+.admin-pagos-head p { margin: 0; color: var(--text-soft); font-size: 14px; line-height: 1.5; max-width: 640px; }
+
+.admin-pagos-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.summary-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  background: var(--bg-soft);
+  display: grid;
+  gap: 4px;
+}
+
+.summary-card.accent { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06); }
+.summary-card span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-soft); }
+.summary-card strong { font-size: 26px; font-weight: 950; letter-spacing: -1px; color: var(--text); }
+.summary-card small { font-size: 12px; color: var(--text-mute); }
+
+.admin-pagos-notice {
+  padding: 16px 20px;
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  background: var(--bg-soft);
+  margin-bottom: 22px;
+}
+
+.admin-pagos-notice strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.admin-pagos-notice p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+
+.admin-pagos-empty {
+  padding: 28px;
+  border: 1px dashed var(--border-soft);
+  border-radius: 16px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.admin-pagos-list { display: grid; gap: 14px; }
+
+.admin-payment-card {
+  padding: 20px;
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  background: var(--bg-soft);
+}
+
+.admin-payment-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-payment-card-head > div { display: grid; gap: 4px; }
+.admin-payment-card-head > div > strong { font-size: 15px; }
+.admin-payment-card-head > div > span { color: var(--text-mute); font-size: 12px; }
+
+.pay-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.admin-payment-meta {
+  display: grid;
+  gap: 7px;
+  margin-top: 14px;
+  color: var(--text-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-payment-meta b { color: var(--text); }
+.admin-payment-note { color: #b91c1c; }
+
+.copy-line { display: inline-flex; align-items: center; gap: 8px; }
+
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-copy:hover { color: var(--text); border-color: var(--accent); }
+.btn-copy .svgi { width: 14px; height: 14px; }
+
+.admin-payment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.admin-payment-actions p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-payment-actions input { flex: 1 1 240px; }
+.admin-payment-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+@media (max-width: 860px) {
+  .admin-pagos-summary { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .admin-pagos-head { flex-direction: column; }
+  .admin-pagos-head h1 { font-size: 24px; }
+  .admin-payment-card-head { align-items: flex-start; flex-direction: column; }
+  .admin-payment-actions { align-items: stretch; flex-direction: column; }
+  .admin-payment-actions input { flex: auto; }
+}

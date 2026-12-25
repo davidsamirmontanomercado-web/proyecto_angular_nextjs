@@ -7,6 +7,7 @@
         @if (auth.esAdminVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Panel</a></li>
           <li><a routerLink="/admin/usuarios" routerLinkActive="active" class="nav-link">Usuarios</a></li>
+          <li><a routerLink="/admin/pagos" routerLinkActive="active" class="nav-link">Pagos</a></li>
           <li><a routerLink="/envivos" routerLinkActive="active" class="nav-link">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="nav-link">Categorías</a></li>
         } @else if (auth.esVendedorVista()) {
@@ -91,6 +92,7 @@
         @if (auth.esAdminVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Panel</a></li>
           <li><a routerLink="/admin/usuarios" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Usuarios</a></li>
+          <li><a routerLink="/admin/pagos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Pagos</a></li>
           <li><a routerLink="/envivos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Categorías</a></li>
         } @else if (auth.esVendedorVista()) {

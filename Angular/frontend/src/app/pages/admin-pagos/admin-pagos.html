@@ -1,0 +1,108 @@
+<app-navbar></app-navbar>
+
+<main class="container page-top admin-pagos-page">
+  <header class="admin-pagos-head">
+    <div>
+      <span class="system-tag">PAGO SEGURO (ESCROW)</span>
+      <h1>Pagos retenidos por LiveMarket</h1>
+      <p>Verifica las transferencias recibidas en la cuenta de LiveMarket y registra el desembolso al vendedor o la devolución al comprador.</p>
+    </div>
+    <button type="button" class="btn btn-ghost" (click)="cargarPedidos()" [disabled]="cargando()">
+      {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
+
+  <section class="admin-pagos-summary" aria-label="Resumen de pagos">
+    <article class="summary-card">
+      <span>Por verificar</span>
+      <strong>{{ porVerificar.length }}</strong>
+      <small>transferencias reportadas</small>
+    </article>
+    <article class="summary-card accent">
+      <span>Pendientes de acción</span>
+      <strong>{{ pendientesAccion.length }}</strong>
+      <small>desembolsos o devoluciones</small>
+    </article>
+    <article class="summary-card">
+      <span>Total retenido</span>
+      <strong>{{ totalRetenido | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+      <small>en pedidos por transferencia</small>
+    </article>
+  </section>
+
+  <aside class="admin-pagos-notice">
+    <strong>Cómo se mueve el dinero</strong>
+    <p>El comprador transfiere a la cuenta de LiveMarket. Confirmas el ingreso, el vendedor despacha y, al entregar, liberas el desembolso. Si el pedido se cancela con pago verificado, registras la devolución.</p>
+  </aside>
+
+  @if (cargando()) {
+    <div class="admin-pagos-empty">Cargando pagos…</div>
+  } @else if (!pedidos().length) {
+    <div class="admin-pagos-empty">No hay pagos pendientes de verificación o desembolso.</div>
+  } @else {
+    <div class="admin-pagos-list">
+      @for (pedido of pedidos(); track pedido.id) {
+        <article class="admin-payment-card">
+          <div class="admin-payment-card-head">
+            <div>
+              <strong>Pedido #{{ pedido.id }}</strong>
+              <span>{{ pedido.created_at | date:'short' }}</span>
+            </div>
+            <span class="pay-badge" [style.background]="getPagoColor(pedido.pago_estado)">
+              {{ etiquetaPago(pedido.pago_estado) }}
+            </span>
+          </div>
+
+          <div class="admin-payment-meta">
+            <span><b>Comprador:</b> {{ pedido.comprador?.nombre }} · {{ pedido.comprador?.correo }}</span>
+            <span><b>Vendedor:</b> {{ pedido.vendedor?.nombre }} · {{ pedido.vendedor?.correo }}</span>
+            <span><b>Total:</b> {{ pedido.total | currency:'COP':'symbol-narrow':'1.0-0' }}</span>
+            <span><b>Pedido:</b> {{ etiquetaEstado(pedido.estado) }}</span>
+            @if (pedido.pago_referencia) {
+              <span class="copy-line">
+                <b>Referencia reportada:</b> {{ pedido.pago_referencia }}
+                <button type="button" class="btn-copy" (click)="copiar(pedido.pago_referencia)" title="Copiar referencia"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
+              </span>
+            }
+            @if (pedido.pago_operacion_referencia) {
+              <span><b>Referencia de salida:</b> {{ pedido.pago_operacion_referencia }}</span>
+            }
+            @if (pedido.pago_observacion) {
+              <span class="admin-payment-note"><b>Observación:</b> {{ pedido.pago_observacion }}</span>
+            }
+          </div>
+
+          @if (pedido.pago_estado === 'reportado') {
+            <div class="admin-payment-actions">
+              <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
+                (click)="gestionarPago(pedido, 'verificar_pago')">Confirmé el ingreso en el banco</button>
+              <input type="text" [(ngModel)]="observacionesPago[pedido.id]" placeholder="Motivo si no aparece el ingreso">
+              <button type="button" class="btn btn-danger" [disabled]="pagoEnProceso() === pedido.id"
+                (click)="gestionarPago(pedido, 'rechazar_reporte')">No encontré el pago</button>
+            </div>
+          } @else if (pedido.pago_estado === 'liberacion_pendiente' || pedido.pago_estado === 'reembolso_pendiente') {
+            <div class="admin-payment-actions">
+              <p>
+                @if (pedido.pago_estado === 'liberacion_pendiente') {
+                  Realiza la transferencia al vendedor desde el banco y luego registra el número de operación.
+                } @else {
+                  Realiza la devolución al comprador desde el banco y luego registra el número de operación.
+                }
+              </p>
+              <input type="text" [(ngModel)]="referenciasOperacion[pedido.id]" placeholder="Referencia bancaria de la transferencia realizada">
+              @if (pedido.pago_estado === 'liberacion_pendiente') {
+                <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPago(pedido, 'registrar_desembolso')">Registrar desembolso realizado</button>
+              } @else {
+                <button type="button" class="btn btn-primary" [disabled]="pagoEnProceso() === pedido.id"
+                  (click)="gestionarPago(pedido, 'registrar_devolucion')">Registrar devolución realizada</button>
+              }
+            </div>
+          }
+        </article>
+      }
+    </div>
+  }
+</main>
+
+<app-footer></app-footer>

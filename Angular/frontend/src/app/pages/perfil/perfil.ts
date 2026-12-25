@@ -40,10 +40,7 @@ export class PerfilComponent implements OnInit {
 
   // --- Pagos manuales (escrow: LiveMarket retiene y libera) ---
   infoPago = signal<InfoPagoTransferencia | null>(null);
-  pedidosAdmin = signal<Pedido[]>([]);
   referenciaPagoComprador = '';
-  referenciasOperacion: Record<number, string> = {};
-  observacionesPago: Record<number, string> = {};
   pagoEnProceso = signal<number | null>(null);
 
   // --- Reseñas del comprador (calificar al vendedor) ---
@@ -94,7 +91,6 @@ export class PerfilComponent implements OnInit {
     this.cargarPedidos();
     this.cargarInfoPago();
     if (!this.esVistaVendedor) this.cargarMisResenas();
-    if (this.auth.currentUser()?.rol === 'administrador') this.cargarPedidosAdmin();
   }
 
   /** Carga las reseñas escritas por el comprador y las indexa por pedido. */
@@ -114,13 +110,6 @@ export class PerfilComponent implements OnInit {
   /** Reseña del comprador sobre un pedido concreto, o null si no existe. */
   resenaDePedido(pedidoId: number): Resena | null {
     return this.misResenas().get(pedidoId) || null;
-  }
-
-  cargarPedidosAdmin() {
-    this.pedidosService.getPedidos('admin').subscribe({
-      next: (res) => this.pedidosAdmin.set(res.data),
-      error: (err) => this.toast.err(err.error?.error || 'No se pudo cargar la cola de pagos.')
-    });
   }
 
   cargarInfoPago() {
@@ -237,7 +226,6 @@ export class PerfilComponent implements OnInit {
         this.toast.ok(`Pedido actualizado a ${this.etiquetaEstado(nuevoEstado).toLowerCase()}`);
         this.cerrarDetalle();
         this.cargarPedidos();
-        if (this.auth.currentUser()?.rol === 'administrador') this.cargarPedidosAdmin();
       },
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudo actualizar el estado del pedido.');
@@ -262,44 +250,6 @@ export class PerfilComponent implements OnInit {
       },
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudo reportar el pago.');
-        this.pagoEnProceso.set(null);
-      }
-    });
-  }
-
-  gestionarPagoAdmin(
-    pedido: Pedido,
-    accion: 'verificar_pago' | 'rechazar_reporte' | 'registrar_desembolso' | 'registrar_devolucion'
-  ) {
-    const referencia = (this.referenciasOperacion[pedido.id] || '').trim();
-    const observacion = (this.observacionesPago[pedido.id] || '').trim();
-    if ((accion === 'registrar_desembolso' || accion === 'registrar_devolucion') && !referencia) {
-      this.toast.err('Primero realiza la transferencia real desde el banco y registra su referencia.');
-      return;
-    }
-    if (accion === 'rechazar_reporte' && observacion.length < 5) {
-      this.toast.err('Explica brevemente por qué no se encontró el ingreso.');
-      return;
-    }
-
-    this.pagoEnProceso.set(pedido.id);
-    this.pedidosService.gestionarPagoManual(pedido.id, accion, { referencia, observacion }).subscribe({
-      next: () => {
-        const mensajes = {
-          verificar_pago: 'Ingreso verificado contra la cuenta bancaria.',
-          rechazar_reporte: 'Reporte rechazado; se avisará al comprador.',
-          registrar_desembolso: 'Desembolso manual registrado.',
-          registrar_devolucion: 'Devolución manual registrada.'
-        };
-        this.toast.ok(mensajes[accion]);
-        this.pagoEnProceso.set(null);
-        delete this.referenciasOperacion[pedido.id];
-        delete this.observacionesPago[pedido.id];
-        this.cargarPedidosAdmin();
-        this.cargarPedidos();
-      },
-      error: (err) => {
-        this.toast.err(err.error?.error || 'No se pudo actualizar el pago.');
         this.pagoEnProceso.set(null);
       }
     });
