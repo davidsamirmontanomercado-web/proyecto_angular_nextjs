@@ -12,7 +12,7 @@
         } @else if (auth.esVendedorVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Panel</a></li>
           @if (auth.currentUser()?.rol === 'vendedor') {
-            <li><a routerLink="/transferencias" routerLinkActive="active" class="nav-link">Transferencias</a></li>
+            <li><a routerLink="/transferencias" routerLinkActive="active" class="nav-link">Pagos</a></li>
           }
           <li><a routerLink="/envivos" routerLinkActive="active" class="nav-link">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="nav-link">Categorías</a></li>
@@ -96,7 +96,7 @@
         } @else if (auth.esVendedorVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Panel</a></li>
           @if (auth.currentUser()?.rol === 'vendedor') {
-            <li><a routerLink="/transferencias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Transferencias</a></li>
+            <li><a routerLink="/transferencias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Pagos</a></li>
           }
           <li><a routerLink="/envivos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">En Vivos</a></li>
           <li><a routerLink="/categorias" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Categorías</a></li>

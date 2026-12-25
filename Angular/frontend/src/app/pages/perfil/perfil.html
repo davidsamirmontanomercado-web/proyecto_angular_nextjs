@@ -411,9 +411,9 @@
         <section class="panel admin-payments-panel mt-10">
           <div class="admin-payments-head">
             <div>
-              <span class="system-tag">OPERACIÓN MANUAL</span>
-                <h3>Pagos históricos recibidos por LiveMarket</h3>
-                <p>Esta bandeja es solo para transferencias anteriores enviadas a la cuenta central. Los pagos directos se verifican desde la cuenta Nequi de cada vendedor.</p>
+              <span class="system-tag">PAGO SEGURO (ESCROW)</span>
+                <h3>Pagos retenidos por LiveMarket</h3>
+                <p>Verifica las transferencias recibidas en la cuenta de LiveMarket y registra el desembolso al vendedor o la devolución al comprador.</p>
             </div>
             <button type="button" class="btn btn-ghost" (click)="cargarPedidosAdmin()">Actualizar</button>
           </div>
@@ -638,25 +638,9 @@
             </div>
 
             @if (pedido.metodo_pago === 'transferencia' && !esVistaVendedor && pedido.pago_estado !== 'liberado' && pedido.pago_estado !== 'reembolsado') {
-              @if (pedido.pago_destino === 'vendedor') {
-                @if (cuentaNequiPedido(); as cuenta) {
-                  <div class="transfer-box mt-4">
-                    <span class="transfer-title">Nequi del vendedor</span>
-                    <div class="transfer-rows">
-                      <div class="transfer-row">
-                        <span>Número</span>
-                        <strong class="copyable">
-                          {{ cuenta.nequi_numero }}
-                          <button type="button" class="btn-copy" (click)="copiar(cuenta.nequi_numero)" title="Copiar"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
-                        </strong>
-                      </div>
-                      <div class="transfer-row"><span>Titular</span><strong>{{ cuenta.nequi_titular }}</strong></div>
-                    </div>
-                  </div>
-                }
-              } @else if (infoPago(); as pago) {
+              @if (infoPago(); as pago) {
                 <div class="transfer-box mt-4">
-                  <span class="transfer-title">Cuenta para la transferencia</span>
+                  <span class="transfer-title">Cuenta de LiveMarket (pago retenido)</span>
                   <div class="transfer-rows">
                     @if (pago.banco) {
                       <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
@@ -701,12 +685,7 @@
             @if (pedido.pago_observacion) {
               <p class="payment-observation">{{ pedido.pago_observacion }}</p>
             }
-            @if (esVistaVendedor && pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor') {
-              <div class="seller-transfer-link">
-                <p>La gestión de esta transferencia se realiza desde la página de Transferencias.</p>
-                <a routerLink="/transferencias" class="btn btn-outline">Ir a Transferencias</a>
-              </div>
-            } @else if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
+            @if (!esVistaVendedor && pedido.estado === 'pendiente' && pedido.metodo_pago === 'transferencia' &&
                 (pedido.pago_estado === 'pendiente' || pedido.pago_estado === 'no_pagado')) {
               <div class="payment-report-form">
                 <label for="payment-reference">Referencia real de la transferencia</label>
@@ -718,21 +697,13 @@
                 </button>
               </div>
             } @else if (pedido.pago_estado === 'reportado') {
-              <p class="payment-waiting">
-                {{ pedido.pago_destino === 'vendedor'
-                  ? 'El pago fue reportado. El vendedor debe verificar el ingreso en su Nequi.'
-                  : 'El pago fue reportado. Está pendiente de verificación manual del administrador.' }}
-              </p>
+              <p class="payment-waiting">El pago fue reportado. LiveMarket está verificando el ingreso y retiene el pago hasta que el pedido se entregue.</p>
             } @else if (pedido.pago_estado === 'liberacion_pendiente') {
-              <p class="payment-waiting">El vendedor aceptó. El administrador debe realizar manualmente el desembolso.</p>
+              <p class="payment-waiting">El pedido fue entregado. LiveMarket está liberando el pago retenido al vendedor.</p>
             } @else if (pedido.pago_estado === 'reembolso_pendiente') {
-              <p class="payment-waiting">
-                {{ pedido.pago_destino === 'vendedor'
-                  ? 'La devolución está pendiente de que el vendedor transfiera el dinero al comprador.'
-                  : 'La devolución está pendiente de realizarse manualmente desde el banco.' }}
-              </p>
+              <p class="payment-waiting">LiveMarket está realizando la devolución del pago retenido al comprador.</p>
             } @else if (pedido.pago_estado === 'verificado') {
-              <p class="payment-waiting">El vendedor confirmó el ingreso. Puede aceptar o rechazar el pedido.</p>
+              <p class="payment-waiting">LiveMarket confirmó el ingreso. El vendedor puede aceptar o rechazar el pedido.</p>
             }
           </div>
 
@@ -830,15 +801,11 @@
           } @else {
             @if (esVistaVendedor) {
               @if (pedido.estado === 'pendiente') {
-                @if (pedido.pago_destino === 'vendedor' && pedido.pago_estado === 'reportado') {
-                  <span class="payment-waiting">Verifica tu Nequi arriba antes de aceptar o rechazar el pedido.</span>
+                <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
+                @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
+                  <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
                 } @else {
-                  <button type="button" class="btn btn-ghost" (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
-                  @if (pedido.metodo_pago !== 'transferencia' || pedido.pago_estado === 'verificado') {
-                    <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
-                  } @else {
-                    <span class="payment-waiting">Esperando que confirmes el ingreso desde tu Nequi</span>
-                  }
+                  <span class="payment-waiting">Esperando que LiveMarket confirme el pago</span>
                 }
               } @else if (pedido.estado === 'confirmado') {
                 <button type="button" class="btn btn-primary" (click)="actualizarEstadoPedido(pedido.id, 'enviado')">Marcar enviado</button>

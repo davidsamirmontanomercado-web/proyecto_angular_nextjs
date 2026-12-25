@@ -4,9 +4,9 @@
   <header class="transfer-heading">
     <div>
       <a routerLink="/perfil" class="back-link">← Volver al perfil</a>
-      <span class="eyebrow">GESTIÓN DEL VENDEDOR</span>
-      <h1>Transferencias</h1>
-      <p>Revisa los pagos enviados directamente a tu Nequi y actualiza su estado.</p>
+      <span class="eyebrow">PAGOS DE TU TIENDA</span>
+      <h1>Pagos y desembolsos</h1>
+      <p>Los pagos por transferencia entran a la cuenta de LiveMarket y quedan retenidos; se liberan a tu tienda cuando el pedido se entrega.</p>
     </div>
     @if (!noAutorizado()) {
       <button type="button" class="refresh-button" (click)="cargarPedidos()" [disabled]="cargando()">
@@ -20,32 +20,32 @@
       <span class="message-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
       <div>
         <h2>Acceso para vendedores</h2>
-        <p>Inicia sesión con la cuenta real del vendedor. Cambiar la vista de administrador no concede permisos para verificar pagos.</p>
+        <p>Inicia sesión con la cuenta real del vendedor para ver el estado de tus pagos.</p>
         <a routerLink="/perfil" class="primary-link">Volver al perfil</a>
       </div>
     </section>
   } @else {
-    <section class="transfer-summary" aria-label="Resumen de transferencias">
+    <section class="transfer-summary" aria-label="Resumen de pagos">
       <article class="summary-card">
-        <span>Por revisar</span>
-        <strong>{{ pendientes.length }}</strong>
-        <small>transferencias o devoluciones</small>
+        <span>En seguimiento</span>
+        <strong>{{ seguimiento.length }}</strong>
+        <small>pagos retenidos o en proceso</small>
       </article>
       <article class="summary-card summary-card-accent">
-        <span>Pagos reportados</span>
-        <strong>{{ totalPorVerificar | currency:'USD':'symbol':'1.0-0' }}</strong>
-        <small>confirma solo después de revisar Nequi</small>
+        <span>Retenido en LiveMarket</span>
+        <strong>{{ totalEnEscrow | currency:'USD':'symbol':'1.0-0' }}</strong>
+        <small>se libera al entregar cada pedido</small>
       </article>
       <article class="summary-card">
         <span>Historial</span>
         <strong>{{ historial.length }}</strong>
-        <small>transferencias gestionadas</small>
+        <small>pagos finalizados</small>
       </article>
     </section>
 
-    <nav class="transfer-tabs" aria-label="Filtrar transferencias">
-      <button type="button" [class.active]="filtro() === 'pendientes'" (click)="filtro.set('pendientes')">
-        Pendientes <span>{{ pendientes.length }}</span>
+    <nav class="transfer-tabs" aria-label="Filtrar pagos">
+      <button type="button" [class.active]="filtro() === 'seguimiento'" (click)="filtro.set('seguimiento')">
+        En seguimiento <span>{{ seguimiento.length }}</span>
       </button>
       <button type="button" [class.active]="filtro() === 'historial'" (click)="filtro.set('historial')">
         Historial <span>{{ historial.length }}</span>
@@ -53,12 +53,12 @@
     </nav>
 
     <aside class="transfer-notice">
-      <strong>Verificación manual</strong>
-      <p>LiveMarket no consulta tu cuenta de Nequi. Revisa el movimiento y la referencia en tu aplicación antes de confirmar el ingreso.</p>
+      <strong>Pago seguro de LiveMarket</strong>
+      <p>LiveMarket verifica el ingreso del comprador y libera el pago a tu tienda cuando marcas el pedido como entregado. No gestionas el dinero directamente: la plataforma custodia el pago.</p>
     </aside>
 
     @if (cargando()) {
-      <div class="loading-card"><span class="spinner"></span><p>Cargando transferencias…</p></div>
+      <div class="loading-card"><span class="spinner"></span><p>Cargando pagos…</p></div>
     } @else if (error()) {
       <section class="message-card error-card">
         <div>
@@ -71,14 +71,14 @@
       <section class="message-card empty-card">
         <span class="message-icon"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span>
         <div>
-          <h2>{{ filtro() === 'pendientes' ? 'No tienes pagos por revisar' : 'Aún no hay transferencias en el historial' }}</h2>
-          <p>{{ filtro() === 'pendientes'
-            ? 'Cuando un comprador reporte una transferencia a tu Nequi, aparecerá aquí.'
-            : 'Los pagos que confirmes o gestiones aparecerán aquí.' }}</p>
+          <h2>{{ filtro() === 'seguimiento' ? 'No tienes pagos en seguimiento' : 'Aún no hay pagos finalizados' }}</h2>
+          <p>{{ filtro() === 'seguimiento'
+            ? 'Cuando un comprador pague por transferencia, verás aquí la retención hasta liberar el pago.'
+            : 'Los pagos liberados o reembolsados aparecerán aquí.' }}</p>
         </div>
       </section>
     } @else {
-      <section class="transfer-list" aria-label="Transferencias del vendedor">
+      <section class="transfer-list" aria-label="Pagos del vendedor">
         @for (pedido of pedidosVisibles; track pedido.id) {
           <article class="transfer-card">
             <header class="transfer-card-header">
@@ -107,6 +107,10 @@
               </div>
             </div>
 
+            @if (pedido.pago_operacion_referencia) {
+              <p class="buyer-note"><strong>Referencia del desembolso:</strong> {{ pedido.pago_operacion_referencia }}</p>
+            }
+
             @if (pedido.items?.length) {
               <div class="transfer-products">
                 <span>Productos del pedido</span>
@@ -119,42 +123,7 @@
             }
 
             @if (pedido.pago_observacion) {
-              <p class="buyer-note"><strong>Nota del pedido:</strong> {{ pedido.pago_observacion }}</p>
-            }
-
-            @if (pedido.pago_estado === 'reportado') {
-              <div class="transfer-actions">
-                <p>Compara la referencia y el monto con el movimiento recibido en tu Nequi.</p>
-                <button type="button" class="action-primary" [disabled]="pedidoEnProceso() === pedido.id"
-                  (click)="gestionarPago(pedido, 'confirmar_ingreso')">
-                  {{ pedidoEnProceso() === pedido.id ? 'Procesando…' : 'Confirmar que recibí el pago' }}
-                </button>
-                <label for="observacion-{{ pedido.id }}">Si no aparece en tu cuenta</label>
-                <input id="observacion-{{ pedido.id }}" type="text" maxlength="300"
-                  [(ngModel)]="observaciones[pedido.id]" placeholder="Describe qué revisaste en Nequi">
-                <button type="button" class="action-secondary" [disabled]="pedidoEnProceso() === pedido.id"
-                  (click)="gestionarPago(pedido, 'marcar_no_recibido')">
-                  No aparece en mi Nequi
-                </button>
-              </div>
-            } @else if (pedido.pago_estado === 'reembolso_pendiente') {
-              <div class="transfer-actions refund-actions">
-                <p>Haz la devolución al comprador desde Nequi y registra aquí su referencia. El dinero no se devuelve automáticamente.</p>
-                <label for="devolucion-{{ pedido.id }}">Referencia de la devolución realizada</label>
-                <input id="devolucion-{{ pedido.id }}" type="text" maxlength="120"
-                  [(ngModel)]="referenciasDevolucion[pedido.id]" placeholder="Número de operación">
-                <button type="button" class="action-primary" [disabled]="pedidoEnProceso() === pedido.id"
-                  (click)="gestionarPago(pedido, 'registrar_devolucion')">
-                  Registrar devolución enviada
-                </button>
-                <label for="observacion-refund-{{ pedido.id }}">Si no recibiste el dinero originalmente</label>
-                <input id="observacion-refund-{{ pedido.id }}" type="text" maxlength="300"
-                  [(ngModel)]="observaciones[pedido.id]" placeholder="Describe qué revisaste en Nequi">
-                <button type="button" class="action-secondary" [disabled]="pedidoEnProceso() === pedido.id"
-                  (click)="gestionarPago(pedido, 'marcar_no_recibido')">
-                  Informar que no recibí el pago
-                </button>
-              </div>
+              <p class="buyer-note"><strong>Nota del pago:</strong> {{ pedido.pago_observacion }}</p>
             }
           </article>
         }

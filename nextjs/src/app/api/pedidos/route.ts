@@ -1,7 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { cors, requireUser, requireRole, mapErrorBD, UUID_RE } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
-import type { InfoPagoTransferencia } from '@/lib/pago';
+import { getInfoPagoTransferencia, type InfoPagoTransferencia } from '@/lib/pago';
 import {
   enviarVendedorNuevaCompra,
   enviarCompradorPedidoCreado,
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       municipio,
       direccion,
       referencia_entrega,
-      pago_referencias
+      pago_referencia
     } = body;
 
     if (!Array.isArray(itemsSolicitados) || !itemsSolicitados.length || itemsSolicitados.length > 50 ||
@@ -180,51 +180,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const cuentasPagoPorVendedor = new Map<string, InfoPagoTransferencia>();
-    const referenciasPorVendedor = new Map<string, string>();
+    // Escrow: el comprador transfiere a la cuenta de la plataforma (nunca al
+    // Nequi del vendedor). El administrador verifica el ingreso y libera el
+    // desembolso al vendedor cuando el pedido se entrega. Todos los pedidos del
+    // carrito comparten una única referencia de transferencia.
+    const cuentaPlataforma = metodo_pago === 'transferencia' ? getInfoPagoTransferencia() : null;
+    const referenciaUnica = typeof pago_referencia === 'string' ? pago_referencia.trim() : '';
     if (metodo_pago === 'transferencia') {
-      if (!pago_referencias || typeof pago_referencias !== 'object' || Array.isArray(pago_referencias)) {
-        return CORS.json(request, { error: 'Debes reportar una referencia para cada vendedor.' }, 400);
+      if (!cuentaPlataforma) {
+        return CORS.json(
+          request,
+          { error: 'La cuenta de la plataforma aún no está configurada. Elige contra entrega o contacta a soporte.' },
+          503
+        );
       }
-
-      const referenciasRecibidas = Object.keys(pago_referencias);
-      if (referenciasRecibidas.length !== vendedorIds.length ||
-          vendedorIds.some((id) => !referenciasRecibidas.includes(id))) {
-        return CORS.json(request, { error: 'Las referencias no coinciden con los vendedores del pedido.' }, 400);
-      }
-      for (const vendedorId of vendedorIds) {
-        const referencia = typeof pago_referencias[vendedorId] === 'string'
-          ? pago_referencias[vendedorId].trim()
-          : '';
-        if (referencia.length < 3 || referencia.length > 100) {
-          return CORS.json(request, { error: 'Cada referencia debe tener entre 3 y 100 caracteres.' }, 400);
-        }
-        referenciasPorVendedor.set(vendedorId, referencia);
-      }
-
-      const { data: cuentas, error: cuentasError } = await admin
-        .from('perfiles_empresariales')
-        .select('usuario_id, nequi_numero, nequi_titular')
-        .in('usuario_id', vendedorIds);
-      if (cuentasError) {
-        const mapped = mapErrorBD(cuentasError);
-        return CORS.json(request, { error: mapped?.mensaje || 'No se pudieron validar los Nequi de los vendedores.' }, mapped?.status || 500);
-      }
-
-      for (const vendedorId of vendedorIds) {
-        const cuenta = (cuentas || []).find((item: any) => String(item.usuario_id) === vendedorId);
-        const nequi = typeof cuenta?.nequi_numero === 'string' ? cuenta.nequi_numero.trim() : '';
-        const titular = typeof cuenta?.nequi_titular === 'string' ? cuenta.nequi_titular.trim() : '';
-        if (!nequi || !titular) {
-          return CORS.json(request, { error: 'Un vendedor no tiene su Nequi configurado. Elige contra entrega o contacta al vendedor.' }, 409);
-        }
-        cuentasPagoPorVendedor.set(vendedorId, {
-          banco: '',
-          tipoCuenta: '',
-          numeroCuenta: '',
-          titular,
-          nequi,
-        });
+      if (referenciaUnica.length < 3 || referenciaUnica.length > 100) {
+        return CORS.json(request, { error: 'La referencia de la transferencia debe tener entre 3 y 100 caracteres.' }, 400);
       }
     }
 
@@ -234,8 +205,8 @@ export async function POST(request: Request) {
       const vendedorItems = itemsPorVendedor[vendedorId];
       const total = vendedorItems.reduce((sum: number, item: any) => sum + (item.precio_unitario * item.cantidad), 0);
 
-      // El comprador reporta una referencia; el vendedor verifica el ingreso
-      // directamente en el Nequi asociado a este pedido.
+      // El comprador reporta una referencia; el administrador verifica el
+      // ingreso en la cuenta de la plataforma y libera el pago al vendedor.
       const transferenciaReportada = metodo_pago === 'transferencia';
       const { data: pedido, error: pedidoErr } = await admin
         .from('pedidos')
@@ -245,8 +216,8 @@ export async function POST(request: Request) {
           total,
           estado: 'pendiente',
           pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
-          pago_destino: transferenciaReportada ? 'vendedor' : null,
-          pago_referencia: transferenciaReportada ? referenciasPorVendedor.get(vendedorId) : null,
+          pago_destino: transferenciaReportada ? 'plataforma' : null,
+          pago_referencia: transferenciaReportada ? referenciaUnica : null,
           pago_actualizado_at: transferenciaReportada ? new Date().toISOString() : null,
           metodo_pago,
           ciudad,
@@ -279,7 +250,7 @@ export async function POST(request: Request) {
     // 3. Notificar por correo (vendedor + comprador). No debe romper la creación
     //    del pedido si el proveedor de correo falla.
     try {
-      await notificarPedidosCreados(admin, auth.usuario, pedidosCreados, items, cuentasPagoPorVendedor);
+      await notificarPedidosCreados(admin, auth.usuario, pedidosCreados, items, cuentaPlataforma);
     } catch (mailErr) {
       console.error('[Pedidos POST] No se pudieron enviar los correos del pedido:', mailErr);
     }
@@ -287,7 +258,7 @@ export async function POST(request: Request) {
     return CORS.json(request, {
       data: pedidosCreados,
       message: metodo_pago === 'transferencia'
-        ? 'Pedido(s) recibido(s). Cada vendedor verificará el ingreso directamente en su Nequi.'
+        ? 'Pedido(s) recibido(s). El pago quedará retenido por LiveMarket y se liberará al vendedor tras la entrega.'
         : 'Pedido(s) realizado(s) con éxito.'
     }, 201);
 
@@ -307,7 +278,7 @@ async function notificarPedidosCreados(
   usuario: User,
   pedidosCreados: any[],
   items: any[],
-  cuentasPagoPorVendedor: Map<string, InfoPagoTransferencia>
+  cuentaPlataforma: InfoPagoTransferencia | null
 ): Promise<void> {
   if (!pedidosCreados.length) return;
 
@@ -368,7 +339,7 @@ async function notificarPedidosCreados(
     if (vendedor?.correo) envios.push(enviarVendedorNuevaCompra(data, vendedor.correo));
     else console.error('[Pedidos POST] No se envió aviso al vendedor: no hay correo en su perfil.', { pedidoId: pedido.id });
     if (compradorCorreo) {
-      envios.push(enviarCompradorPedidoCreado(data, compradorCorreo, cuentasPagoPorVendedor.get(String(pedido.vendedor_id)) || null));
+      envios.push(enviarCompradorPedidoCreado(data, compradorCorreo, cuentaPlataforma));
     }
     else console.error('[Pedidos POST] No se envió confirmación al comprador: no hay correo disponible.', { pedidoId: pedido.id });
 

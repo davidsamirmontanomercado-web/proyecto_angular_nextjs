@@ -180,17 +180,13 @@
 
       <div class="modal-footer">
         @if (pedido.estado === 'pendiente') {
-          @if (pagoPendienteRevision(pedido)) {
-            <span class="vp-waiting">Verifica tu Nequi antes de aceptar o rechazar el pedido.</span>
+          <button type="button" class="vp-ghost" [disabled]="procesando() === pedido.id"
+            (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
+          @if (requiereVerificacionPago(pedido)) {
+            <span class="vp-waiting">Esperando que LiveMarket confirme el pago</span>
           } @else {
-            <button type="button" class="vp-ghost" [disabled]="procesando() === pedido.id"
-              (click)="actualizarEstadoPedido(pedido.id, 'cancelado')">Rechazar</button>
-            @if (requiereVerificacionPago(pedido)) {
-              <span class="vp-waiting">Confirma el ingreso desde tu Nequi para aceptar</span>
-            } @else {
-              <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
-                (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
-            }
+            <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"
+              (click)="actualizarEstadoPedido(pedido.id, 'confirmado')">Confirmar pedido</button>
           }
         } @else if (pedido.estado === 'confirmado') {
           <button type="button" class="vp-primary" [disabled]="procesando() === pedido.id"

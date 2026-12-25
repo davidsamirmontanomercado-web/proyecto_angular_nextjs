@@ -4,7 +4,7 @@ import { AuthService } from '../../services/auth.service';
 import { NavbarComponent } from '../../shared/navbar/navbar';
 import { FooterComponent } from '../../shared/footer/footer';
 import { PerfilService, PerfilData } from '../../services/perfil.service';
-import { PedidosService, Pedido, InfoPagoTransferencia, PagoVendedor } from '../../services/pedidos.service';
+import { PedidosService, Pedido, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ResenasService, Resena } from '../../services/resenas.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
@@ -38,9 +38,8 @@ export class PerfilComponent implements OnInit {
   guardandoPedido = signal(false);
   pedidoAEliminar = signal<Pedido | null>(null);
 
-  // --- Pagos manuales ---
+  // --- Pagos manuales (escrow: LiveMarket retiene y libera) ---
   infoPago = signal<InfoPagoTransferencia | null>(null);
-  cuentaNequiPedido = signal<PagoVendedor | null>(null);
   pedidosAdmin = signal<Pedido[]>([]);
   referenciaPagoComprador = '';
   referenciasOperacion: Record<number, string> = {};
@@ -175,13 +174,6 @@ export class PerfilComponent implements OnInit {
     this.pedidoDetalle.set(pedido);
     this.editandoEntrega.set(false);
     this.referenciaPagoComprador = pedido.pago_referencia || '';
-    this.cuentaNequiPedido.set(null);
-    if (pedido.metodo_pago === 'transferencia' && pedido.pago_destino === 'vendedor') {
-      this.pedidosService.getPagosVendedores([pedido.vendedor_id]).subscribe({
-        next: (res) => this.cuentaNequiPedido.set(res.data[0] || null),
-        error: () => this.cuentaNequiPedido.set(null),
-      });
-    }
     this.formEdicion = {
       ciudad: pedido.ciudad,
       municipio: pedido.municipio,
@@ -193,7 +185,6 @@ export class PerfilComponent implements OnInit {
 
   cerrarDetalle() {
     this.pedidoDetalle.set(null);
-    this.cuentaNequiPedido.set(null);
     this.editandoEntrega.set(false);
   }
 
@@ -256,7 +247,6 @@ export class PerfilComponent implements OnInit {
 
   reportarPagoPedido(id: number) {
     const referencia = this.referenciaPagoComprador.trim();
-    const pagoDirecto = this.pedidoDetalle()?.pago_destino === 'vendedor';
     if (referencia.length < 3) {
       this.toast.err('Escribe la referencia real de la transferencia.');
       return;
@@ -265,9 +255,7 @@ export class PerfilComponent implements OnInit {
     this.pagoEnProceso.set(id);
     this.pedidosService.reportarPago(id, referencia).subscribe({
       next: () => {
-        this.toast.ok(pagoDirecto
-          ? 'Pago reportado. El vendedor verificará el ingreso en su Nequi.'
-          : 'Pago reportado. El administrador verificará el ingreso en el banco.');
+        this.toast.ok('Pago reportado. LiveMarket verificará el ingreso y retendrá el pago hasta la entrega.');
         this.pagoEnProceso.set(null);
         this.cerrarDetalle();
         this.cargarPedidos();

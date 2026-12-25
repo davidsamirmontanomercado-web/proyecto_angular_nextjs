@@ -36,7 +36,7 @@ export interface Pedido {
   items?: any[];
 }
 
-/** Datos de la cuenta receptora de transferencias (configurados en el backend). */
+/** Datos de la cuenta receptora de transferencias (escrow de LiveMarket). */
 export interface InfoPagoTransferencia {
   banco: string;
   tipoCuenta: string;
@@ -45,14 +45,6 @@ export interface InfoPagoTransferencia {
   nit?: string;
   nequi?: string;
   daviplata?: string;
-}
-
-export interface PagoVendedor {
-  vendedor_id: string;
-  vendedor_nombre: string;
-  nequi_numero: string | null;
-  nequi_titular: string | null;
-  configurado: boolean;
 }
 
 @Injectable({
@@ -71,26 +63,12 @@ export class PedidosService {
     return this.http.post<{ data: Pedido[]; message: string }>(this.apiUrl, datos);
   }
 
-  getPagosVendedores(vendedorIds: string[]): Observable<{ data: PagoVendedor[] }> {
-    return this.http.post<{ data: PagoVendedor[] }>(`${this.apiUrl}/pagos-vendedores`, {
-      vendedor_ids: vendedorIds,
-    });
-  }
-
   actualizarEstado(id: number, estado: string): Observable<any> {
     return this.http.patch(`${this.apiUrl}/${id}`, { estado });
   }
 
   reportarPago(id: number, referencia: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/${id}/pago`, { referencia });
-  }
-
-  gestionarPagoVendedor(
-    id: number,
-    accion: 'confirmar_ingreso' | 'marcar_no_recibido' | 'registrar_devolucion',
-    datos: { referencia?: string; observacion?: string } = {}
-  ): Observable<any> {
-    return this.http.patch(`${this.apiUrl}/${id}/pago`, { accion, ...datos });
   }
 
   gestionarPagoManual(

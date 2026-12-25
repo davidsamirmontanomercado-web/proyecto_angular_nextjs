@@ -18,7 +18,7 @@ export const routes: Routes = [
   { path: 'live/:id', canActivate: [tiendaBloqueadaGuard], loadComponent: () => import('./pages/live/live').then(m => m.LiveComponent) },
   { path: 'live', redirectTo: 'envivos', pathMatch: 'full' },
   { path: 'crear-live', canActivate: [authGuard, tiendaBloqueadaGuard], loadComponent: () => import('./pages/crear-live/crear-live').then(m => m.CrearLiveComponent) },
-  { path: 'perfil', canActivate: [tiendaBloqueadaGuard], loadComponent: () => import('./pages/perfil/perfil').then(m => m.PerfilComponent) },
+  { path: 'perfil', canActivate: [authGuard, tiendaBloqueadaGuard], loadComponent: () => import('./pages/perfil/perfil').then(m => m.PerfilComponent) },
   { path: 'transferencias', canActivate: [authGuard, tiendaBloqueadaGuard], loadComponent: () => import('./pages/transferencias/transferencias').then(m => m.TransferenciasComponent) },
   { path: 'comprar', canActivate: [tiendaBloqueadaGuard], loadComponent: () => import('./pages/comprar-productos/comprar-productos').then(m => m.ComprarProductosComponent) },
   { path: 'categorias', canActivate: [tiendaBloqueadaGuard], loadComponent: () => import('./pages/categorias/categorias').then(m => m.CategoriasComponent) },

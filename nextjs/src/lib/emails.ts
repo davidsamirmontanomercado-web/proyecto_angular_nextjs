@@ -272,31 +272,31 @@ export function enviarAvisoPagoManual(
   const mensajes: Record<EstadoAvisoPagoManual, { titulo: string; detalle: string }> = {
     reportado: {
       titulo: 'Transferencia reportada',
-      detalle: 'El comprador informó una transferencia. El vendedor debe verificar el ingreso directamente en su Nequi.'
+      detalle: 'El comprador informó una transferencia a la cuenta de LiveMarket. El equipo de LiveMarket verificará el ingreso; el pago queda retenido hasta que el pedido se entregue.'
     },
     verificado: {
       titulo: 'Pago verificado',
-      detalle: 'El vendedor confirmó manualmente que recibió el pago en su Nequi. Ya puede aceptar o rechazar el pedido.'
+      detalle: 'LiveMarket confirmó que recibió el pago. El vendedor ya puede aceptar y despachar el pedido; el dinero se liberará al vendedor cuando el pedido se entregue.'
     },
     liberacion_pendiente: {
       titulo: 'Desembolso pendiente',
-      detalle: 'El vendedor aceptó el pedido. El administrador debe realizar la transferencia bancaria al vendedor y registrar la referencia.'
+      detalle: 'El pedido fue entregado. LiveMarket realizará la transferencia del pago retenido al vendedor y registrará su referencia.'
     },
     reembolso_pendiente: {
       titulo: 'Devolución pendiente',
-      detalle: 'El pedido fue cancelado después de recibir el pago directamente el vendedor. El vendedor debe realizar la devolución desde su Nequi y registrar su referencia.'
+      detalle: 'El pedido se canceló con un pago retenido por LiveMarket. LiveMarket realizará la devolución al comprador y registrará su referencia.'
     },
     liberado: {
       titulo: 'Desembolso registrado',
-      detalle: 'El administrador registró que realizó manualmente la transferencia correspondiente al vendedor.'
+      detalle: 'LiveMarket liberó el pago retenido al vendedor y registró la referencia de la transferencia.'
     },
     reembolsado: {
       titulo: 'Devolución registrada',
-      detalle: 'El administrador registró que realizó manualmente la devolución al comprador.'
+      detalle: 'LiveMarket registró la devolución del pago retenido al comprador.'
     },
     no_pagado: {
       titulo: 'No se confirmó el pago',
-      detalle: 'El vendedor no encontró el ingreso reportado en su Nequi. Si ya realizaste la transferencia, comunícate con el vendedor antes de volver a pagar.'
+      detalle: 'LiveMarket no encontró el ingreso reportado en la cuenta central. Si ya realizaste la transferencia, comunícate con soporte antes de volver a pagar.'
     }
   };
   const aviso = mensajes[estado];

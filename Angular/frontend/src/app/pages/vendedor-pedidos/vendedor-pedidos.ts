@@ -174,13 +174,8 @@ export class VendedorPedidosComponent implements OnInit {
     return pedido.estado === 'cancelado';
   }
 
-  /** El vendedor debe verificar la transferencia antes de aceptar el pedido. */
+  /** El vendedor debe esperar a que LiveMarket verifique el pago antes de aceptar. */
   requiereVerificacionPago(pedido: Pedido): boolean {
     return pedido.metodo_pago === 'transferencia' && pedido.pago_estado !== 'verificado';
-  }
-
-  /** Un pago reportado directo al vendedor debe revisarse antes de rechazar. */
-  pagoPendienteRevision(pedido: Pedido): boolean {
-    return pedido.pago_destino === 'vendedor' && pedido.pago_estado === 'reportado';
   }
 }

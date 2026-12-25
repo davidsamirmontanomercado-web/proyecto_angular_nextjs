@@ -6,7 +6,7 @@ import { FooterComponent } from '../../shared/footer/footer';
 import { AuthService } from '../../services/auth.service';
 import { ProductosService, Producto } from '../../services/productos.service';
 import { CategoriasService, Categoria } from '../../services/categorias.service';
-import { PedidosService, PagoVendedor } from '../../services/pedidos.service';
+import { PedidosService, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ResenasService, Resena, ResumenCalificacion } from '../../services/resenas.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
@@ -65,12 +65,13 @@ export class ComprarProductosComponent implements OnInit {
     this.vistaVendedor.set(vista);
   }
 
-  cuentasPagoVendedores = signal<Record<string, PagoVendedor>>({});
-  cargandoCuentasPago = signal(false);
-  cuentasPagoCargadas = signal(false);
-  referenciasPagoVendedores: Record<string, string> = {};
-  transferenciasConfirmadas: Record<string, boolean> = {};
-  gruposPedidoTransferencia = signal<GrupoEmpresa[]>([]);
+  // Cuenta de la plataforma (escrow): el comprador transfiere aquí y LiveMarket
+  // libera el pago al vendedor cuando el pedido se entrega.
+  infoPago = signal<InfoPagoTransferencia | null>(null);
+  cargandoInfoPago = signal(false);
+  infoPagoCargada = signal(false);
+  referenciaTransferencia = '';
+  transferenciaConfirmada = false;
   // Cantidad de pedidos (empresas) creados en el último checkout.
   pedidosCreados = signal(0);
 
@@ -240,14 +241,13 @@ export class ComprarProductosComponent implements OnInit {
       this.toast.info('Tu carrito está vacío.');
       return;
     }
-    this.referenciasPagoVendedores = {};
-    this.transferenciasConfirmadas = {};
-    this.gruposPedidoTransferencia.set([]);
-    this.cuentasPagoVendedores.set({});
-    this.cuentasPagoCargadas.set(false);
+    this.referenciaTransferencia = '';
+    this.transferenciaConfirmada = false;
+    this.infoPago.set(null);
+    this.infoPagoCargada.set(false);
     this.pasoCheckout.set('datos');
     this.mostrarCheckout.set(true);
-    if (this.formEntrega.metodo_pago === 'transferencia') this.cargarCuentasPagoVendedores();
+    if (this.formEntrega.metodo_pago === 'transferencia') this.cargarInfoPago();
   }
 
   cerrarCheckout() {
@@ -255,22 +255,19 @@ export class ComprarProductosComponent implements OnInit {
     this.pasoCheckout.set('datos');
   }
 
-  /** Carga únicamente las cuentas de los vendedores presentes en este carrito. */
-  cargarCuentasPagoVendedores() {
-    if (this.cuentasPagoCargadas() || this.cargandoCuentasPago()) return;
-    const vendedorIds = this.carritoPorEmpresa.map(grupo => grupo.vendedorId).filter(Boolean);
-    if (!vendedorIds.length) return;
-
-    this.cargandoCuentasPago.set(true);
-    this.pedidosService.getPagosVendedores(vendedorIds).subscribe({
+  /** Carga la cuenta de la plataforma donde el comprador realiza la transferencia. */
+  cargarInfoPago() {
+    if (this.infoPagoCargada() || this.cargandoInfoPago()) return;
+    this.cargandoInfoPago.set(true);
+    this.pedidosService.getPagoConfig().subscribe({
       next: (res) => {
-        this.cuentasPagoVendedores.set(Object.fromEntries(res.data.map(cuenta => [cuenta.vendedor_id, cuenta])));
-        this.cuentasPagoCargadas.set(true);
-        this.cargandoCuentasPago.set(false);
+        this.infoPago.set(res.data);
+        this.infoPagoCargada.set(true);
+        this.cargandoInfoPago.set(false);
       },
       error: (err) => {
-        this.toast.err(err.error?.error || 'No se pudieron cargar los Nequi de los vendedores.');
-        this.cargandoCuentasPago.set(false);
+        this.toast.err(err.error?.error || 'No se pudo cargar la cuenta de pago.');
+        this.cargandoInfoPago.set(false);
       }
     });
   }
@@ -286,14 +283,13 @@ export class ComprarProductosComponent implements OnInit {
       return;
     }
     if (this.formEntrega.metodo_pago === 'transferencia') {
-      if (this.cargandoCuentasPago() || !this.cuentasPagoCargadas()) {
-        this.cargarCuentasPagoVendedores();
-        this.toast.info('Espera a que carguen los Nequi de cada vendedor.');
+      if (this.cargandoInfoPago() || !this.infoPagoCargada()) {
+        this.cargarInfoPago();
+        this.toast.info('Espera a que cargue la cuenta de pago.');
         return;
       }
-      const sinCuenta = this.carritoPorEmpresa.find(grupo => !this.cuentaPagoVendedor(grupo.vendedorId)?.configurado);
-      if (sinCuenta) {
-        this.toast.err(`${sinCuenta.vendedorNombre} debe configurar su Nequi antes de recibir pedidos.`);
+      if (!this.infoPago()) {
+        this.toast.err('La cuenta de pago no está disponible. Elige contra entrega o contacta a soporte.');
         return;
       }
     }
@@ -319,34 +315,28 @@ export class ComprarProductosComponent implements OnInit {
       return;
     }
     if (this.formEntrega.metodo_pago === 'transferencia') {
-      if (!this.cuentasPagoCargadas() || !this.cuentasVendedoresConfiguradas) {
-        this.toast.err('Cada vendedor debe configurar su Nequi antes de recibir pagos.');
+      if (!this.infoPago()) {
+        this.toast.err('La cuenta de pago no está disponible. Elige contra entrega o contacta a soporte.');
         return;
       }
-      for (const grupo of this.carritoPorEmpresa) {
-        const referencia = (this.referenciasPagoVendedores[grupo.vendedorId] || '').trim();
-        if (referencia.length < 3 || referencia.length > 100) {
-          this.toast.err(`Escribe la referencia de la transferencia a ${grupo.vendedorNombre}.`);
-          return;
-        }
-        if (!this.transferenciasConfirmadas[grupo.vendedorId]) {
-          this.toast.err(`Confirma que ya transferiste el pago a ${grupo.vendedorNombre}.`);
-          return;
-        }
+      const referencia = this.referenciaTransferencia.trim();
+      if (referencia.length < 3 || referencia.length > 100) {
+        this.toast.err('Escribe la referencia de tu transferencia (3 a 100 caracteres).');
+        return;
+      }
+      if (!this.transferenciaConfirmada) {
+        this.toast.err('Confirma que ya realizaste la transferencia a LiveMarket.');
+        return;
       }
     }
 
     this.enviandoPedido.set(true);
-    const gruposTransferencia = this.carritoPorEmpresa.map(grupo => ({ ...grupo, items: [...grupo.items] }));
 
     const pedidoData = {
       ...this.formEntrega,
-      pago_referencias: this.formEntrega.metodo_pago === 'transferencia'
-        ? Object.fromEntries(this.carritoPorEmpresa.map(grupo => [
-            grupo.vendedorId,
-            this.referenciasPagoVendedores[grupo.vendedorId].trim(),
-          ]))
-        : {},
+      pago_referencia: this.formEntrega.metodo_pago === 'transferencia'
+        ? this.referenciaTransferencia.trim()
+        : '',
       items: this.carrito().map(item => ({
         producto_id: item.producto.id,
         vendedor_id: item.producto.vendedor_id,
@@ -359,9 +349,8 @@ export class ComprarProductosComponent implements OnInit {
       next: (res) => {
         const empresas = res.data?.length ?? this.carritoPorEmpresa.length;
         this.pedidosCreados.set(empresas);
-        if (this.formEntrega.metodo_pago === 'transferencia') this.gruposPedidoTransferencia.set(gruposTransferencia);
         this.toast.ok(this.formEntrega.metodo_pago === 'transferencia'
-          ? 'Pedidos enviados; los vendedores deben confirmar cada transferencia recibida.'
+          ? 'Pedido enviado. LiveMarket verificará tu pago y liberará el desembolso al vendedor tras la entrega.'
           : empresas > 1
             ? `¡Pedido enviado a ${empresas} empresas con éxito!`
             : '¡Pedido enviado a la empresa con éxito!');
@@ -379,30 +368,10 @@ export class ComprarProductosComponent implements OnInit {
     });
   }
 
-  cuentaPagoVendedor(vendedorId: string): PagoVendedor | null {
-    return this.cuentasPagoVendedores()[vendedorId] || null;
-  }
-
-  get cuentasVendedoresConfiguradas(): boolean {
-    return this.carritoPorEmpresa.length > 0 && this.carritoPorEmpresa.every((grupo) => {
-      const cuenta = this.cuentaPagoVendedor(grupo.vendedorId);
-      return !!(cuenta?.configurado && cuenta.nequi_numero && cuenta.nequi_titular);
-    });
-  }
-
-  get transferenciasPreparadas(): boolean {
-    return this.carritoPorEmpresa.every((grupo) => {
-      const referencia = (this.referenciasPagoVendedores[grupo.vendedorId] || '').trim();
-      return referencia.length >= 3 && referencia.length <= 100 && !!this.transferenciasConfirmadas[grupo.vendedorId];
-    });
-  }
-
-  setReferenciaPagoVendedor(vendedorId: string, referencia: string) {
-    this.referenciasPagoVendedores = { ...this.referenciasPagoVendedores, [vendedorId]: referencia };
-  }
-
-  setTransferenciaConfirmada(vendedorId: string, confirmada: boolean) {
-    this.transferenciasConfirmadas = { ...this.transferenciasConfirmadas, [vendedorId]: confirmada };
+  /** El comprador puede enviar el pedido cuando reportó la referencia y confirmó la transferencia. */
+  get transferenciaLista(): boolean {
+    const referencia = this.referenciaTransferencia.trim();
+    return referencia.length >= 3 && referencia.length <= 100 && this.transferenciaConfirmada;
   }
 
   /** Cierra el checkout tras confirmar el pago y lleva al historial de pedidos. */

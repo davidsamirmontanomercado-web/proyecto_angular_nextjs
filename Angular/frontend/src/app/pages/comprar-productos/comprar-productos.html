@@ -382,9 +382,9 @@
 
               @if (formEntrega.metodo_pago === 'transferencia') {
                 <div class="form-group mt-6">
-                  <label>Pago directo a cada vendedor</label>
+                  <label>Pago seguro con LiveMarket</label>
                   <div class="transfer-box">
-                    <p class="transfer-note">En el siguiente paso verás el Nequi y el valor correspondiente a cada vendedor. Si hay varios, realiza una transferencia separada a cada uno.</p>
+                    <p class="transfer-note">En el siguiente paso verás la cuenta de LiveMarket. Transfiere el total del pedido una sola vez; retendremos tu pago y se lo liberaremos al vendedor cuando recibas tu pedido.</p>
                   </div>
                 </div>
               }
@@ -413,51 +413,72 @@
             <div class="review-block mt-4">
               <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Forma de pago</label>
               <div class="review-card">
-                <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia directa a cada vendedor por Nequi' }}</p>
+                <p>{{ formEntrega.metodo_pago === 'contraentrega' ? 'Contra entrega (pagas al recibir)' : 'Transferencia a LiveMarket (pago protegido)' }}</p>
                 @if (formEntrega.metodo_pago === 'transferencia') {
-                  @for (grupo of carritoPorEmpresa; track grupo.vendedorId) {
-                    <div class="transfer-box mt-3">
-                      <h4 class="seller-transfer-title">{{ grupo.vendedorNombre }} · {{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }}</h4>
-                      @if (cuentaPagoVendedor(grupo.vendedorId); as cuenta) {
+                  <div class="transfer-box mt-3">
+                    <h4 class="seller-transfer-title">Cuenta de LiveMarket</h4>
+                    @if (infoPago(); as pago) {
                       <div class="transfer-rows">
-                        @if (cuenta.nequi_numero) {
+                        @if (pago.banco) {
+                          <div class="transfer-row"><span>Banco</span><strong>{{ pago.banco }}</strong></div>
+                        }
+                        @if (pago.tipoCuenta) {
+                          <div class="transfer-row"><span>Tipo</span><strong>{{ pago.tipoCuenta }}</strong></div>
+                        }
+                        @if (pago.numeroCuenta) {
                           <div class="transfer-row">
-                            <span>Nequi</span>
+                            <span>Cuenta</span>
                             <strong class="copyable">
-                              {{ cuenta.nequi_numero }}
-                              <button type="button" class="btn-copy" (click)="copiar(cuenta.nequi_numero || '')" title="Copiar número de Nequi"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
+                              {{ pago.numeroCuenta }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.numeroCuenta)" title="Copiar número de cuenta"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
                             </strong>
                           </div>
                         }
-                        @if (cuenta.nequi_titular) {
-                          <div class="transfer-row"><span>Titular</span><strong>{{ cuenta.nequi_titular }}</strong></div>
+                        @if (pago.titular) {
+                          <div class="transfer-row"><span>Titular</span><strong>{{ pago.titular }}</strong></div>
+                        }
+                        @if (pago.nit) {
+                          <div class="transfer-row"><span>NIT</span><strong>{{ pago.nit }}</strong></div>
+                        }
+                        @if (pago.nequi) {
+                          <div class="transfer-row">
+                            <span>Nequi</span>
+                            <strong class="copyable">
+                              {{ pago.nequi }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.nequi || '')" title="Copiar número de Nequi"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
+                            </strong>
+                          </div>
+                        }
+                        @if (pago.daviplata) {
+                          <div class="transfer-row">
+                            <span>Daviplata</span>
+                            <strong class="copyable">
+                              {{ pago.daviplata }}
+                              <button type="button" class="btn-copy" (click)="copiar(pago.daviplata || '')" title="Copiar número de Daviplata"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></button>
+                            </strong>
+                          </div>
                         }
                       </div>
                       <p class="transfer-note">
-                        Transfiere <strong>{{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> directamente a este vendedor. Él verificará el ingreso desde su Nequi.
+                        Transfiere <strong>{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> a esta cuenta y guarda el número de operación. LiveMarket retendrá el pago y lo liberará al vendedor tras la entrega.
                       </p>
-                      <div class="form-group mt-4">
-                        <label [for]="'referencia-pago-' + grupo.vendedorId">Referencia de transferencia a {{ grupo.vendedorNombre }}</label>
-                        <input
-                          [id]="'referencia-pago-' + grupo.vendedorId"
-                          type="text"
-                          [ngModel]="referenciasPagoVendedores[grupo.vendedorId] || ''"
-                          (ngModelChange)="setReferenciaPagoVendedor(grupo.vendedorId, $event)"
-                          maxlength="100"
-                          placeholder="Número de operación de Nequi">
-                      </div>
-                      <label class="transfer-check">
-                        <input
-                          type="checkbox"
-                          [ngModel]="transferenciasConfirmadas[grupo.vendedorId] || false"
-                          (ngModelChange)="setTransferenciaConfirmada(grupo.vendedorId, $event)">
-                        <span>Confirmo que ya transferí {{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }} a {{ grupo.vendedorNombre }}.</span>
-                      </label>
-                      } @else {
-                        <p class="transfer-note warning">Este vendedor aún no ha configurado su Nequi. Elige contra entrega o avísale al vendedor.</p>
-                      }
+                    } @else {
+                      <p class="transfer-note warning">Cargando la cuenta de pago… si no aparece, elige contra entrega o contacta a soporte.</p>
+                    }
+                    <div class="form-group mt-4">
+                      <label for="referencia-pago">Referencia de tu transferencia</label>
+                      <input
+                        id="referencia-pago"
+                        type="text"
+                        [(ngModel)]="referenciaTransferencia"
+                        maxlength="100"
+                        placeholder="Número de operación o comprobante">
                     </div>
-                  }
+                    <label class="transfer-check">
+                      <input type="checkbox" [(ngModel)]="transferenciaConfirmada">
+                      <span>Confirmo que ya transferí {{ total | currency:'COP':'symbol-narrow':'1.0-0' }} a LiveMarket.</span>
+                    </label>
+                  </div>
                 }
               </div>
             </div>
@@ -491,7 +512,7 @@
             <button
               class="btn btn-primary"
               (click)="realizarPedido()"
-              [disabled]="enviandoPedido() || (formEntrega.metodo_pago === 'transferencia' && !transferenciasPreparadas)">
+              [disabled]="enviandoPedido() || (formEntrega.metodo_pago === 'transferencia' && !transferenciaLista)">
               {{ enviandoPedido() ? 'Procesando...' : (formEntrega.metodo_pago === 'transferencia' ? 'Enviar pedido con pago reportado' : 'Confirmar y enviar pedido') }}
             </button>
           </div>
@@ -499,13 +520,13 @@
           <div class="modal-body">
             <div class="success-head">
               <div class="success-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.4 12 2.4 2.4L16 9"/></svg></div>
-              <h3>{{ formEntrega.metodo_pago === 'transferencia' ? 'Pedido recibido; pago pendiente de verificación' : '¡Pedido creado con éxito!' }}</h3>
+              <h3>{{ formEntrega.metodo_pago === 'transferencia' ? 'Pedido recibido; pago en verificación' : '¡Pedido creado con éxito!' }}</h3>
               <p class="instruction">
                 @if (formEntrega.metodo_pago === 'transferencia') {
                   @if (pedidosCreados() > 1) {
-                    Creamos un pedido para cada vendedor. Cada vendedor confirmará el ingreso que recibió directamente en su Nequi.
+                    Creamos un pedido para cada vendedor. LiveMarket verificará tu pago y lo liberará a cada vendedor cuando confirmes la entrega.
                   } @else {
-                    El pedido quedó pendiente mientras el vendedor verifica la transferencia en su propio Nequi.
+                    El pedido quedó pendiente mientras LiveMarket verifica tu pago.
                   }
                 } @else {
                   @if (pedidosCreados() > 1) {
@@ -519,13 +540,15 @@
             </div>
 
             @if (formEntrega.metodo_pago === 'transferencia') {
-              @for (grupo of gruposPedidoTransferencia(); track grupo.vendedorId) {
+              @if (infoPago(); as pago) {
                 <div class="review-block mt-4">
-                  <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M2 21h20"/></svg> {{ grupo.vendedorNombre }} · {{ grupo.subtotal | currency:'COP':'symbol-narrow':'1.0-0' }}</label>
+                  <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M2 21h20"/></svg> Cuenta de LiveMarket</label>
                   <div class="transfer-box">
-                    <p class="transfer-note">Nequi: <strong>{{ cuentaPagoVendedor(grupo.vendedorId)?.nequi_numero }}</strong> · Titular: <strong>{{ cuentaPagoVendedor(grupo.vendedorId)?.nequi_titular }}</strong></p>
-                    <p class="transfer-note">Referencia reportada: <strong>{{ referenciasPagoVendedores[grupo.vendedorId] }}</strong></p>
-                    <p class="transfer-note">El vendedor verificará el abono en su cuenta. No hagas otra transferencia.</p>
+                    @if (pago.numeroCuenta) { <p class="transfer-note">Cuenta: <strong>{{ pago.numeroCuenta }}</strong> · Titular: <strong>{{ pago.titular }}</strong></p> }
+                    @if (pago.nequi) { <p class="transfer-note">Nequi: <strong>{{ pago.nequi }}</strong> · Titular: <strong>{{ pago.titular }}</strong></p> }
+                    @if (pago.daviplata) { <p class="transfer-note">Daviplata: <strong>{{ pago.daviplata }}</strong> · Titular: <strong>{{ pago.titular }}</strong></p> }
+                    <p class="transfer-note">Referencia reportada: <strong>{{ referenciaTransferencia }}</strong></p>
+                    <p class="transfer-note">LiveMarket retendrá tu pago y lo liberará al vendedor cuando confirmes la entrega. No hagas otra transferencia.</p>
                   </div>
                 </div>
               }
