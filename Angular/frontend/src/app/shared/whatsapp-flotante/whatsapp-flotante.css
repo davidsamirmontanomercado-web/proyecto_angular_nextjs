@@ -1,0 +1,81 @@
+.wa-flotante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9000;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 14px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(37, 211, 102, 0.38);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease),
+    gap var(--dur) var(--ease), padding var(--dur) var(--ease);
+}
+
+.wa-flotante::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid #25d366;
+  opacity: 0;
+  animation: wa-pulse 2.6s var(--ease) infinite;
+  pointer-events: none;
+}
+
+.wa-flotante:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(37, 211, 102, 0.5);
+}
+
+.wa-icon {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* La etiqueta solo aparece en pantallas anchas para no ocupar el móvil. */
+.wa-texto {
+  display: none;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+  opacity: 0;
+  transition: max-width var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+
+@media (min-width: 960px) {
+  .wa-flotante {
+    gap: 10px;
+    padding: 12px 18px 12px 14px;
+  }
+
+  .wa-flotante:hover .wa-texto {
+    max-width: 180px;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .wa-flotante {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@keyframes wa-pulse {
+  0% { opacity: 0.7; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.5); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-flotante::after { animation: none; }
+}
