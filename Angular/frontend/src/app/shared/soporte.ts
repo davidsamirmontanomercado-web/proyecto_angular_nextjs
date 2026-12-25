@@ -93,12 +93,16 @@ function enlaceGmailAppIOS(
   const to = encodeURIComponent(SOPORTE_EMAIL);
   const subject = encodeURIComponent(ASUNTO_BLOQUEO);
   const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
-  return `googlegmail:///co?to=${to}&subject=${subject}&body=${body}`;
+  return `googlegmail://co?to=${to}&subject=${subject}&body=${body}`;
 }
 
 /**
- * Intent de Android que abre la **app de Gmail** en modo redacción. Si la app
- * no está instalada, Chrome usa `S.browser_fallback_url` (el `mailto:`).
+ * Intent de Android que obliga a abrir la **app de Gmail** en modo redacción.
+ *
+ * El `mailto:` a secas no sirve: en muchos teléfonos lo atiende el navegador y
+ * termina en la bandeja de Gmail web. Con `package=com.google.android.gm` Chrome
+ * entrega el mensaje a la app de Gmail. Si la app no está instalada, se usa
+ * `S.browser_fallback_url` (el compositor web de Gmail).
  */
 function enlaceGmailAppAndroid(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
@@ -107,10 +111,10 @@ function enlaceGmailAppAndroid(
   const to = encodeURIComponent(SOPORTE_EMAIL);
   const subject = encodeURIComponent(ASUNTO_BLOQUEO);
   const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
-  const respaldo = encodeURIComponent(enlaceCorreoRespaldo(usuario, motivo));
+  const respaldo = encodeURIComponent(compositorWebGmail(usuario, motivo));
   return (
-    `intent://co?to=${to}&subject=${subject}&body=${body}` +
-    `#Intent;scheme=googlegmail;package=${PAQUETE_GMAIL_ANDROID}` +
+    `intent:${to}?subject=${subject}&body=${body}` +
+    `#Intent;scheme=mailto;package=${PAQUETE_GMAIL_ANDROID}` +
     `;S.browser_fallback_url=${respaldo};end`
   );
 }
