@@ -1,0 +1,24 @@
+-- =============================================================================
+-- Archivo: nextjs/supabase/migrations/20261224130000_transmisiones_grants_service_role.sql
+-- =============================================================================
+-- QUÉ HACE
+--   Concede los privilegios DML que faltan al rol `service_role` sobre
+--   `public.transmisiones`.
+--
+-- POR QUÉ
+--   El backend administrativo (cliente de servicio / service_role) lee y
+--   actualiza `transmisiones` al BLOQUEAR una tienda
+--   (admin/usuarios: cancelar sus emisiones activas) y al ejecutar el cron de
+--   cierre de transmisiones huérfanas. En esta base, `service_role` sólo tenía
+--   REFERENCES/TRIGGER/TRUNCATE sobre la tabla, sin SELECT/INSERT/UPDATE/DELETE,
+--   por lo que Postgres respondía 42501 "permission denied for table
+--   transmisiones" y la operación quedaba a medias.
+--
+--   `service_role` es el rol de confianza del backend; se le concede acceso
+--   completo a la tabla. NO se toca el acceso de `anon`/`authenticated`, que
+--   sigue limitado por sus grants (por columna) y por RLS.
+--
+-- IDEMPOTENTE: volver a ejecutarlo no cambia nada.
+-- =============================================================================
+
+grant select, insert, update, delete on public.transmisiones to service_role;
