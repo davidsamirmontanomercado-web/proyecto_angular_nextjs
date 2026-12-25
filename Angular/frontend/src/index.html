@@ -40,6 +40,54 @@
   <meta name="twitter:image" content="https://frontend-three-wine-12.vercel.app/og-image.jpg">
   <meta name="twitter:image:alt" content="LiveMarket, la plataforma de transmisiones en vivo para vender">
 
+  <!-- Datos estructurados (JSON-LD): ayuda a Google a mostrar el logo, contacto
+       y tipo de negocio en los resultados de búsqueda. -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://frontend-three-wine-12.vercel.app/#organizacion",
+          "name": "LiveMarket",
+          "url": "https://frontend-three-wine-12.vercel.app/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://frontend-three-wine-12.vercel.app/icon-512.png"
+          },
+          "email": "jv602409@gmail.com",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "jv602409@gmail.com",
+            "telephone": "+57-300-214-5030",
+            "areaServed": "CO",
+            "availableLanguage": "es"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://frontend-three-wine-12.vercel.app/#sitio",
+          "url": "https://frontend-three-wine-12.vercel.app/",
+          "name": "LiveMarket",
+          "inLanguage": "es-CO",
+          "publisher": { "@id": "https://frontend-three-wine-12.vercel.app/#organizacion" }
+        },
+        {
+          "@type": "OnlineStore",
+          "@id": "https://frontend-three-wine-12.vercel.app/#tienda",
+          "name": "LiveMarket",
+          "url": "https://frontend-three-wine-12.vercel.app/",
+          "image": "https://frontend-three-wine-12.vercel.app/og-image.jpg",
+          "description": "Plataforma colombiana de compra y venta en transmisiones en vivo, con pagos protegidos y vendedores verificados.",
+          "currenciesAccepted": "COP",
+          "areaServed": { "@type": "Country", "name": "Colombia" },
+          "parentOrganization": { "@id": "https://frontend-three-wine-12.vercel.app/#organizacion" }
+        }
+      ]
+    }
+  </script>
+
   <!-- Vercel Web Analytics (sin cookies) -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
