@@ -1,16 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { SoporteService } from '../../services/soporte.service';
 import {
   SOPORTE_EMAIL,
   SOPORTE_WHATSAPP_DISPLAY,
-  enlaceCorreoSoporte,
-  enlaceCorreoRespaldo,
-  enlaceWhatsAppSoporte,
-  esCorreoMovil,
-  esIOS
+  enlaceWhatsAppSoporte
 } from '../soporte';
 
 /**
@@ -18,6 +13,10 @@ import {
  * que el bloqueo es un error y ofrece dos vías: correo y WhatsApp, además de
  * poder copiar los datos por si el dispositivo no tiene manejador de correo.
  * Vive en `app.html` y se abre vía `SoporteService`.
+ *
+ * El correo NO se redacta en la app del dispositivo: se envía desde el backend
+ * con Resend. De ese modo funciona igual en cualquier teléfono, navegador o
+ * escritorio, sin depender de que el sistema abra la app de correo.
  */
 @Component({
   selector: 'app-dialogo-soporte',
@@ -29,61 +28,40 @@ export class DialogoSoporteComponent {
   readonly soporte = inject(SoporteService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
-  private sanitizer = inject(DomSanitizer);
 
   readonly correo = SOPORTE_EMAIL;
   readonly whatsapp = SOPORTE_WHATSAPP_DISPLAY;
 
-  /**
-   * Enlace para redactar el correo. En móvil puede usar esquemas de app
-   * (`intent://`, `googlegmail://`), por eso se marca como seguro y Angular no
-   * lo sanea hacia `unsafe:`.
-   */
-  readonly enlaceCorreo = computed<SafeUrl>(() =>
-    this.sanitizer.bypassSecurityTrustUrl(
-      enlaceCorreoSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
-    )
-  );
   readonly enlaceWhatsApp = computed(() =>
     enlaceWhatsAppSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
   );
 
-  readonly esMovil = esCorreoMovil();
-  readonly esIOS = esIOS();
+  /** Evita reenvíos mientras la petición está en curso. */
+  readonly enviando = signal(false);
 
-  /** En móvil el enlace se abre en la misma pestaña para poder ceder a la app. */
-  readonly correoTarget = this.esMovil ? null : '_blank';
+  enviarCorreo() {
+    if (this.enviando()) return;
 
-  /**
-   * En Android el `intent://` trae su propio respaldo y en escritorio se usa el
-   * compositor web, así que no intervenimos. Solo en iOS, si la app de Gmail no
-   * está instalada, el esquema `googlegmail://` no hace nada: tras un instante
-   * caemos a `mailto:`.
-   */
-  abrirCorreo(event: Event) {
-    if (!this.esIOS) return;
-    event.preventDefault();
+    const usuario = this.auth.currentUser();
+    this.enviando.set(true);
 
-    let appAbierta = false;
-    const marcar = () => { appAbierta = true; };
-    document.addEventListener('visibilitychange', marcar, { once: true });
-    window.addEventListener('pagehide', marcar, { once: true });
-
-    window.location.href = enlaceCorreoSoporte(
-      this.auth.currentUser(),
-      this.auth.tiendaBloqueoMotivo()
-    );
-
-    window.setTimeout(() => {
-      document.removeEventListener('visibilitychange', marcar);
-      window.removeEventListener('pagehide', marcar);
-      if (!appAbierta) {
-        window.location.href = enlaceCorreoRespaldo(
-          this.auth.currentUser(),
-          this.auth.tiendaBloqueoMotivo()
-        );
-      }
-    }, 1200);
+    this.soporte
+      .enviarContacto({
+        nombre: usuario?.nombre ?? undefined,
+        correo: usuario?.correo ?? undefined,
+        motivo: this.auth.tiendaBloqueoMotivo() ?? undefined
+      })
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          this.toast.ok('Tu mensaje llegó a soporte. Te responderemos pronto.');
+          this.cerrar();
+        },
+        error: () => {
+          this.enviando.set(false);
+          this.toast.err('No se pudo enviar el correo. Prueba por WhatsApp.');
+        }
+      });
   }
 
   cerrar() { this.soporte.cerrar(); }

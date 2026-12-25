@@ -25,6 +25,8 @@ interface MailOptions {
   subject: string;
   text?: string;
   html: string;
+  /** Dirección a la que responde el destinatario. Si se omite se usa MAIL_REPLY_TO. */
+  replyTo?: string;
 }
 
 /** Error ya normalizado y sin datos sensibles (nunca incluye la API Key). */
@@ -93,6 +95,7 @@ export async function sendEmail({
   subject,
   text,
   html,
+  replyTo,
 }: MailOptions): Promise<MailSendResult> {
   if (!process.env.RESEND_API_KEY) {
     console.error('[Resend] RESEND_API_KEY no está definida en el entorno.');
@@ -127,7 +130,7 @@ export async function sendEmail({
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to: [destinatario],
-      replyTo: replyToEmail,
+      replyTo: replyTo || replyToEmail,
       subject,
       html,
       text: textContent,

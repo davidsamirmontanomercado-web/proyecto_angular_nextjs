@@ -24,7 +24,8 @@
       </div>
 
       <div class="soporte-opciones">
-        <a class="soporte-opcion es-correo" [href]="enlaceCorreo()" [attr.target]="correoTarget" rel="noopener" (click)="abrirCorreo($event)">
+        <button type="button" class="soporte-opcion es-correo"
+          (click)="enviarCorreo()" [disabled]="enviando()">
           <span class="op-icono" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" stroke-linejoin="round">
@@ -33,11 +34,11 @@
             </svg>
           </span>
           <span class="op-textos">
-            <strong>Enviar correo</strong>
-            <small>{{ correo }} · se abre tu correo</small>
+            <strong>{{ enviando() ? 'Enviando…' : 'Enviar correo' }}</strong>
+            <small>{{ correo }} · se envía desde aquí</small>
           </span>
-          <span class="op-accion">Abrir</span>
-        </a>
+          <span class="op-accion">{{ enviando() ? '…' : 'Enviar' }}</span>
+        </button>
 
         <a class="soporte-opcion es-whatsapp" [href]="enlaceWhatsApp()" target="_blank" rel="noopener">
           <span class="op-icono" aria-hidden="true">

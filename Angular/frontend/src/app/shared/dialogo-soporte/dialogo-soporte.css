@@ -96,16 +96,28 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 14px 16px;
   border-radius: var(--r-md);
   border: 1px solid var(--border);
   background: var(--bg-elev);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 .soporte-opcion:hover {
   transform: translateY(-1px);
   box-shadow: var(--sh-sm);
+}
+
+.soporte-opcion:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 
 .op-icono {
