@@ -254,6 +254,26 @@ export function enviarCompradorCambioEstado(data: PedidoEmailData, correo: strin
   });
 }
 
+// ---------------------------------------------------------------------------
+// Vendedor: el comprador cambió el estado (p. ej. canceló el pedido)
+// ---------------------------------------------------------------------------
+export function enviarVendedorCambioEstado(data: PedidoEmailData, correo: string): Promise<MailSendResult> {
+  const html = plantilla(
+    `Tu pedido #${data.pedidoId} cambió`,
+    `Hola <strong>${esc(data.vendedorNombre)}</strong>, el comprador <strong>${esc(data.compradorNombre)}</strong> actualizó el pedido. Nuevo estado: <strong>${esc(etiquetaEstado(data.estado))}</strong>.`,
+    bloqueDetalle(data),
+    { texto: 'Revisa el pedido en tu perfil' }
+  );
+
+  return sendEmail({
+    to: correo,
+    toName: data.vendedorNombre,
+    subject: `Pedido #${data.pedidoId}: ${etiquetaEstado(data.estado)}`,
+    html,
+    text: `El pedido #${data.pedidoId} cambió a: ${etiquetaEstado(data.estado)}. Total: ${formatearMoneda(data.total)}.`,
+  });
+}
+
 export type EstadoAvisoPagoManual =
   | 'reportado'
   | 'verificado'

@@ -4,6 +4,7 @@ import { exigirTiendaActiva } from '@/lib/api/tienda';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import {
   enviarCompradorCambioEstado,
+  enviarVendedorCambioEstado,
   enviarAvisoPagoManual,
   type EstadoAvisoPagoManual,
   type PedidoEmailData,
@@ -231,6 +232,12 @@ export async function PATCH(
       const envios: Promise<unknown>[] = [];
       if (estado !== undefined && compradorCorreo && emailData) {
         envios.push(enviarCompradorCambioEstado(emailData, compradorCorreo));
+      }
+      // Si quien cambió el estado fue el propio comprador (p. ej. canceló),
+      // el vendedor también debe enterarse. Cuando el cambio lo hace el
+      // vendedor no se le notifica a sí mismo.
+      if (estado !== undefined && esComprador && vendedorCorreo && emailData) {
+        envios.push(enviarVendedorCambioEstado(emailData, vendedorCorreo));
       }
       if (avisoPago && emailData) {
         if (compradorCorreo) {
