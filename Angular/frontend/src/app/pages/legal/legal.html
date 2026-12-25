@@ -1,0 +1,313 @@
+<app-navbar></app-navbar>
+
+<main class="container legal">
+  <header class="legal-head">
+    <span class="legal-tag">Legal</span>
+    <h1>{{ titulo }}</h1>
+    <p class="legal-meta">
+      Última actualización: diciembre de 2026 · LiveMarket · Colombia
+    </p>
+
+    <nav class="legal-tabs" aria-label="Documentos legales">
+      <a routerLink="/terminos" routerLinkActive="active" class="legal-tab">Términos</a>
+      <a routerLink="/privacidad" routerLinkActive="active" class="legal-tab">Privacidad</a>
+      <a routerLink="/devoluciones" routerLinkActive="active" class="legal-tab">Devoluciones</a>
+    </nav>
+  </header>
+
+  <article class="legal-card fade-in">
+    @switch (doc) {
+      @case ('terminos') {
+        <p class="legal-intro">
+          Estos Términos y Condiciones regulan el acceso y uso de LiveMarket,
+          un mercado electrónico que conecta a empresas y fabricantes que venden
+          en vivo con compradores en Colombia. Al crear una cuenta o usar la
+          plataforma, aceptas estos Términos en su totalidad.
+        </p>
+
+        <h2>1. Identificación</h2>
+        <p>
+          LiveMarket es un servicio operado en Colombia. Para cualquier
+          asunto relacionado con estos Términos puedes escribirnos a
+          <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a>
+          o por WhatsApp al {{ soporteWhatsapp }}.
+        </p>
+
+        <h2>2. Capacidad y aceptación</h2>
+        <p>
+          Para registrarte debes ser mayor de edad y tener capacidad legal para
+          contratar. La cuenta es personal e intransferible y eres responsable
+          de la veracidad de los datos que suministras.
+        </p>
+
+        <h2>3. Descripción del servicio</h2>
+        <p>
+          LiveMarket facilita el encuentro entre vendedores y compradores
+          mediante transmisiones en vivo, catálogo de productos y procesamiento
+          de pagos. LiveMarket actúa como intermediario tecnológico: no es
+          fabricante, propietario ni transportador de los productos ofrecidos,
+          los cuales son responsabilidad de cada vendedor.
+        </p>
+
+        <h2>4. Cuenta y seguridad</h2>
+        <p>
+          Debes mantener la confidencialidad de tus credenciales. Notifícanos de
+          inmediato cualquier uso no autorizado. Podemos suspender cuentas ante
+          señales de fraude, suplantación o incumplimiento de estos Términos.
+        </p>
+
+        <h2>5. Obligaciones del vendedor</h2>
+        <ul>
+          <li>Publicar información veraz, completa y actualizada de los productos.</li>
+          <li>Ofrecer únicamente productos lícitos y cumplir la normativa aplicable (facturación, impuestos, permisos y registros sanitarios cuando correspondan).</li>
+          <li>Atender los pedidos y respetar la garantía legal de cada producto.</li>
+          <li>Gestionar el invento y la logística de despacho en los plazos anunciados.</li>
+        </ul>
+
+        <h2>6. Obligaciones del comprador</h2>
+        <ul>
+          <li>Suministrar datos correctos para la compra y la entrega.</li>
+          <li>Pagar el precio anunciado por los medios habilitados.</li>
+          <li>Usar la plataforma con fines lícitos y respetar a los demás usuarios.</li>
+        </ul>
+
+        <h2>7. Pagos y dispersión de recursos</h2>
+        <p>
+          Los pagos se procesan a través de pasarelas habilitadas (por ejemplo,
+          PSE y otros medios). LiveMarket facilita la dispersión de los recursos
+          al vendedor una vez confirmada la operación, descontando las comisiones
+          de servicio informadas en cada transacción.
+        </p>
+
+        <h2>8. Envíos y entregas</h2>
+        <p>
+          El despacho y la entrega son responsabilidad del vendedor, quien define
+          tiempos y costos de envío. LiveMarket pone a disposición las
+          herramientas para el seguimiento, pero no presta directamente el
+          servicio de transporte.
+        </p>
+
+        <h2>9. Devoluciones, retracto y reembolsos</h2>
+        <p>
+          Se rigen por la
+          <a routerLink="/devoluciones">Política de Devoluciones y Reembolsos</a>
+          y por el Estatuto del Consumidor (Ley 1480 de 2011).
+        </p>
+
+        <h2>10. Conductas prohibidas</h2>
+        <ul>
+          <li>Fraude, suplantación de identidad o uso indebido de datos de terceros.</li>
+          <li>Manipular reseñas, precios o resultados de búsqueda.</li>
+          <li>Publicar contenido ilícito, ofensivo o que infrinja derechos de terceros.</li>
+        </ul>
+
+        <h2>11. Propiedad intelectual</h2>
+        <p>
+          Las marcas, el software, el diseño y los contenidos de LiveMarket son
+          de su titularidad o de terceros que autorizaron su uso. Se concede una
+          licencia limitada y no exclusiva para usar la plataforma conforme a
+          estos Términos.
+        </p>
+
+        <h2>12. Limitación de responsabilidad</h2>
+        <p>
+          LiveMarket no responde por la calidad, legalidad, disponibilidad ni
+          entrega de los productos, las cuales son responsabilidad del vendedor.
+          En la medida permitida por la ley, la responsabilidad de LiveMarket se
+          limita a la operación de la plataforma.
+        </p>
+
+        <h2>13. Modificaciones</h2>
+        <p>
+          Podemos actualizar estos Términos para reflejar cambios legales u
+          operativos. Publicaremos la versión vigente y su fecha de
+          actualización; el uso continuado implica su aceptación.
+        </p>
+
+        <h2>14. Ley aplicable y jurisdicción</h2>
+        <p>
+          Estos Términos se rigen por la legislación colombiana. Las autoridades
+          de protección al consumidor (Superintendencia de Industria y Comercio)
+          y las demás competentes podrán conocer de las controversias.
+        </p>
+      }
+
+      @case ('privacidad') {
+        <p class="legal-intro">
+          Esta política describe cómo LiveMarket recolecta, usa, almacena y
+          protege los datos personales de sus usuarios, conforme a la Ley 1581
+          de 2012, el Decreto 1377 de 2013 (compilado en el Decreto 1074 de
+          2015) y las demás normas concordantes.
+        </p>
+
+        <h2>1. Responsable del tratamiento</h2>
+        <p>
+          El responsable del tratamiento es LiveMarket, operado en Colombia.
+          Canal de atención para asuntos de datos personales:
+          <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a> y WhatsApp
+          {{ soporteWhatsapp }}.
+        </p>
+
+        <h2>2. Datos que recolectamos</h2>
+        <ul>
+          <li>Identificación: nombre, documento y datos del perfil o empresa.</li>
+          <li>Contacto: correo electrónico, teléfono y direcciones de envío.</li>
+          <li>Credenciales de acceso y verificación en dos pasos.</li>
+          <li>Datos de transacciones, pedidos y medios de pago (procesados por la pasarela).</li>
+          <li>Datos técnicos y de uso: dirección IP, dispositivo, navegador y registros de actividad.</li>
+        </ul>
+
+        <h2>3. Finalidades del tratamiento</h2>
+        <ul>
+          <li>Prestar y operar el servicio y gestionar tu cuenta.</li>
+          <li>Procesar pagos, pedidos, dispersiones y reembolsos.</li>
+          <li>Brindar soporte y enviar comunicaciones operativas.</li>
+          <li>Prevenir fraudes y garantizar la seguridad de la plataforma.</li>
+          <li>Dar cumplimiento a obligaciones legales y contables.</li>
+          <li>Mejorar el servicio mediante analítica, y enviar comunicaciones comerciales previa autorización.</li>
+        </ul>
+
+        <h2>4. Autorización</h2>
+        <p>
+          Al registrarte y usar la plataforma, otorgas tu autorización previa,
+          expresa e informada para el tratamiento de tus datos conforme a esta
+          política. Puedes revocarla en cualquier momento, salvo cuando exista un
+          deber legal o contractual de conservarlos.
+        </p>
+
+        <h2>5. Derechos del titular</h2>
+        <p>Como titular de los datos tienes derecho a:</p>
+        <ul>
+          <li>Conocer, actualizar y rectificar tus datos personales.</li>
+          <li>Solicitar prueba de la autorización otorgada.</li>
+          <li>Ser informado sobre el uso que se ha dado a tus datos.</li>
+          <li>Presentar quejas ante la Superintendencia de Industria y Comercio (SIC).</li>
+          <li>Revocar la autorización y solicitar la supresión de tus datos, cuando proceda.</li>
+        </ul>
+
+        <h2>6. Canales y procedimiento para ejercer tus derechos</h2>
+        <p>
+          Puedes enviar tus solicitudes a
+          <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a> o por
+          WhatsApp al {{ soporteWhatsapp }}. Las consultas se atienden en un
+          término máximo de diez (10) días hábiles y los reclamos en un término
+          máximo de quince (15) días hábiles, conforme a los artículos 14 y 15 de
+          la Ley 1581 de 2012.
+        </p>
+
+        <h2>7. Transmisión a terceros</h2>
+        <p>
+          Podemos compartir datos con pasarelas de pago, proveedores de
+          infraestructura (alojamiento, correo transaccional) y autoridades
+          competentes cuando la ley lo exija. Estos terceros actúan bajo deberes
+          de confidencialidad y medidas de seguridad. Las transferencias
+          internacionales, si las hubiera, se realizan conforme a la normativa
+          aplicable.
+        </p>
+
+        <h2>8. Seguridad de la información</h2>
+        <p>
+          Implementamos medidas técnicas, humanas y administrativas para
+          proteger los datos, incluyendo contraseñas seguras, verificación en
+          dos pasos y control de accesos. Ningún sistema es infalible, por lo que
+          te recomendamos proteger tus credenciales.
+        </p>
+
+        <h2>9. Cookies y tecnologías similares</h2>
+        <p>
+          Usamos cookies para mantener la sesión, recordar preferencias y
+          analizar el uso de la plataforma. Puedes deshabilitarlas desde tu
+          navegador, aunque algunas funciones podrían no operar correctamente.
+        </p>
+
+        <h2>10. Vigencia y menores de edad</h2>
+        <p>
+          Esta política rige desde su publicación y mientras exista relación con
+          nosotros. La plataforma no está dirigida a menores de edad; el
+          tratamiento de datos de menores requiere la autorización de su
+          representante legal.
+        </p>
+      }
+
+      @case ('devoluciones') {
+        <p class="legal-intro">
+          Esta política explica cómo funcionan las devoluciones, el derecho de
+          retracto y los reembolsos en LiveMarket, conforme al Estatuto del
+          Consumidor (Ley 1480 de 2011) y a la Ley 527 de 1999 sobre comercio
+          electrónico.
+        </p>
+
+        <h2>1. Alcance</h2>
+        <p>
+          Aplica a los productos adquiridos a través de la plataforma, tanto en
+          transmisiones en vivo como en la tienda. Cada vendedor es responsable
+          de la garantía legal de sus productos.
+        </p>
+
+        <h2>2. Derecho de retracto</h2>
+        <p>
+          En las compras a distancia puedes retractarte dentro de los cinco (5)
+          días hábiles siguientes a la entrega, sin costo alguno, siempre que el
+          producto no haya sido usado y conserve su empaque original, conforme al
+          artículo 47 de la Ley 1480 de 2011.
+        </p>
+
+        <h2>3. Casos en los que no procede el retracto</h2>
+        <ul>
+          <li>Productos perecederos, alimentos y bebidas.</li>
+          <li>Bienes personalizados o hechos a la medida.</li>
+          <li>Productos de higiene, íntimos o de uso personal abiertos.</li>
+          <li>Bienes que por su naturaleza no puedan devolverse.</li>
+        </ul>
+
+        <h2>4. Producto defectuoso, dañado o no conforme</h2>
+        <p>
+          Si el producto presenta fallas o no corresponde a lo anunciado, puedes
+          reclamar la garantía legal. Según el caso, tendrás derecho a
+          reparación, reposición o devolución del dinero. Contacta al vendedor o
+          a soporte con tu número de pedido y evidencia.
+        </p>
+
+        <h2>5. Cómo solicitar una devolución</h2>
+        <ul>
+          <li>Escribe a <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a> o por WhatsApp al {{ soporteWhatsapp }}.</li>
+          <li>Indica el número de pedido, el motivo y adjunta fotos o evidencia.</li>
+          <li>Te guiaremos con la logística de recogida o envío del producto.</li>
+        </ul>
+        <p>
+          Los costos de envío del retracto son asumidos por el comprador, salvo
+          cuando el producto llegó defectuoso, errado o hubo error del vendedor.
+        </p>
+
+        <h2>6. Plazos de reembolso</h2>
+        <p>
+          Una vez aprobada la devolución y verificado el cumplimiento de los
+          requisitos, el reembolso se procesa por el mismo medio de pago
+          utilizado. Los tiempos de acreditación dependen de la pasarela de pago
+          y suelen tardar algunos días hábiles.
+        </p>
+
+        <h2>7. Cancelaciones y pagos no aplicados</h2>
+        <p>
+          Si el pago no se aplicó, se duplicó o la compra se cancela antes del
+          despacho, gestionaremos la anulación o el reembolso correspondiente.
+        </p>
+
+        <h2>8. Contacto</h2>
+        <p>
+          Para cualquier duda sobre devoluciones o reembolsos escríbenos a
+          <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a> o por
+          WhatsApp al {{ soporteWhatsapp }}. Te responderemos lo antes posible.
+        </p>
+      }
+    }
+  </article>
+
+  <p class="legal-foot">
+    ¿Tienes dudas sobre este documento? Escríbenos a
+    <a [href]="'mailto:' + soporteEmail">{{ soporteEmail }}</a> o por
+    <a [href]="whatsappLink" target="_blank" rel="noopener">WhatsApp</a>.
+  </p>
+</main>
+
+<app-footer></app-footer>
