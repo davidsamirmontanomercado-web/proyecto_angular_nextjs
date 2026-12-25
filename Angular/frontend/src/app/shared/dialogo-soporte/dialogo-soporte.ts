@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { AuthService } from '../../services/auth.service';
 import { ToastService } from '../../services/toast.service';
 import { SoporteService } from '../../services/soporte.service';
@@ -6,9 +7,10 @@ import {
   SOPORTE_EMAIL,
   SOPORTE_WHATSAPP_DISPLAY,
   enlaceCorreoSoporte,
-  enlaceGmailApp,
+  enlaceCorreoRespaldo,
   enlaceWhatsAppSoporte,
-  esCorreoMovil
+  esCorreoMovil,
+  esIOS
 } from '../soporte';
 
 /**
@@ -27,32 +29,39 @@ export class DialogoSoporteComponent {
   readonly soporte = inject(SoporteService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private sanitizer = inject(DomSanitizer);
 
   readonly correo = SOPORTE_EMAIL;
   readonly whatsapp = SOPORTE_WHATSAPP_DISPLAY;
 
-  readonly enlaceCorreo = computed(() =>
-    enlaceCorreoSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
+  /**
+   * Enlace para redactar el correo. En móvil puede usar esquemas de app
+   * (`intent://`, `googlegmail://`), por eso se marca como seguro y Angular no
+   * lo sanea hacia `unsafe:`.
+   */
+  readonly enlaceCorreo = computed<SafeUrl>(() =>
+    this.sanitizer.bypassSecurityTrustUrl(
+      enlaceCorreoSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
+    )
   );
   readonly enlaceWhatsApp = computed(() =>
     enlaceWhatsAppSoporte(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
   );
 
   readonly esMovil = esCorreoMovil();
-  readonly enlaceAppGmail = computed(() =>
-    enlaceGmailApp(this.auth.currentUser(), this.auth.tiendaBloqueoMotivo())
-  );
+  readonly esIOS = esIOS();
 
-  /** En móvil el enlace es `mailto:` y debe abrirse sin pestaña nueva. */
+  /** En móvil el enlace se abre en la misma pestaña para poder ceder a la app. */
   readonly correoTarget = this.esMovil ? null : '_blank';
 
   /**
-   * En móvil intenta abrir la **app de Gmail** directamente en el redactor. Si
-   * la app no está instalada (la página sigue visible), cae a `mailto:`.
-   * En escritorio no interviene: se usa el enlace web normal.
+   * En Android el `intent://` trae su propio respaldo y en escritorio se usa el
+   * compositor web, así que no intervenimos. Solo en iOS, si la app de Gmail no
+   * está instalada, el esquema `googlegmail://` no hace nada: tras un instante
+   * caemos a `mailto:`.
    */
   abrirCorreo(event: Event) {
-    if (!this.esMovil) return;
+    if (!this.esIOS) return;
     event.preventDefault();
 
     let appAbierta = false;
@@ -60,13 +69,21 @@ export class DialogoSoporteComponent {
     document.addEventListener('visibilitychange', marcar, { once: true });
     window.addEventListener('pagehide', marcar, { once: true });
 
-    window.location.href = this.enlaceAppGmail();
+    window.location.href = enlaceCorreoSoporte(
+      this.auth.currentUser(),
+      this.auth.tiendaBloqueoMotivo()
+    );
 
     window.setTimeout(() => {
       document.removeEventListener('visibilitychange', marcar);
       window.removeEventListener('pagehide', marcar);
-      if (!appAbierta) window.location.href = this.enlaceCorreo();
-    }, 1500);
+      if (!appAbierta) {
+        window.location.href = enlaceCorreoRespaldo(
+          this.auth.currentUser(),
+          this.auth.tiendaBloqueoMotivo()
+        );
+      }
+    }, 1200);
   }
 
   cerrar() { this.soporte.cerrar(); }

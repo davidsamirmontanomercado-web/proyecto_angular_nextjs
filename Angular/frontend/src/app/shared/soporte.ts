@@ -19,6 +19,9 @@ export const SOPORTE_WHATSAPP_LINK = '573002145030';
 
 const ASUNTO_BLOQUEO = 'Solicitud de revisión: mi tienda fue bloqueada';
 
+/** Paquete de la app de Gmail en Android. */
+const PAQUETE_GMAIL_ANDROID = 'com.google.android.gm';
+
 /** Cuerpo del mensaje (correo o WhatsApp) con el caso del vendedor prellenado. */
 export function mensajeSoporteBloqueo(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
@@ -35,33 +38,31 @@ export function mensajeSoporteBloqueo(
   ].join('\n');
 }
 
+/** Detecta un dispositivo Android. */
+export function esAndroid(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android/i.test(navigator.userAgent);
+}
+
+/** Detecta un dispositivo iOS (iPhone / iPad / iPod). */
+export function esIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
 /** Detecta un dispositivo móvil para elegir el enlace de correo adecuado. */
 export function esCorreoMovil(): boolean {
   if (typeof navigator === 'undefined') return false;
-  return /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+  return esAndroid() || esIOS() || /IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
 }
 
-/**
- * Enlace para redactar el correo de soporte.
- *
- * - En **móvil** se usa `mailto:` porque abre directamente la app de correo en
- *   modo redacción. El enlace web de Gmail en el celular suele caer en la
- *   bandeja de entrada en vez de abrir el redactor.
- * - En **escritorio** se usa el enlace web de Gmail (`view=cm`), ya que
- *   `mailto:` no hace nada si no hay una app de correo configurada.
- */
-export function enlaceCorreoSoporte(
+/** Compositor web de Gmail (`view=cm`), que funciona en escritorio. */
+function compositorWebGmail(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
   motivo: string | null
 ): string {
-  const cuerpo = mensajeSoporteBloqueo(usuario, motivo);
   const asunto = encodeURIComponent(ASUNTO_BLOQUEO);
-  const body = encodeURIComponent(cuerpo);
-
-  if (esCorreoMovil()) {
-    return `mailto:${SOPORTE_EMAIL}?subject=${asunto}&body=${body}`;
-  }
-
+  const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
   return (
     'https://mail.google.com/mail/?view=cm&fs=1' +
     `&to=${encodeURIComponent(SOPORTE_EMAIL)}` +
@@ -71,21 +72,65 @@ export function enlaceCorreoSoporte(
 }
 
 /**
- * Enlace que abre la **app de Gmail** directamente en modo redacción. Si el
- * dispositivo no tiene la app instalada, el llamador debe usar `mailto:` como
- * respaldo.
+ * `mailto:` con el mensaje prellenado. Es el respaldo cuando no se puede abrir
+ * directamente la app de Gmail: el sistema lo entrega a la app de correo que el
+ * usuario tenga como predeterminada.
  */
-export function enlaceGmailApp(
+export function enlaceCorreoRespaldo(
   usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
   motivo: string | null
 ): string {
-  const cuerpo = mensajeSoporteBloqueo(usuario, motivo);
+  const asunto = encodeURIComponent(ASUNTO_BLOQUEO);
+  const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
+  return `mailto:${SOPORTE_EMAIL}?subject=${asunto}&body=${body}`;
+}
+
+/** Deep link que abre la **app de Gmail** (iOS) directamente en modo redacción. */
+function enlaceGmailAppIOS(
+  usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
+  motivo: string | null
+): string {
+  const to = encodeURIComponent(SOPORTE_EMAIL);
+  const subject = encodeURIComponent(ASUNTO_BLOQUEO);
+  const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
+  return `googlegmail:///co?to=${to}&subject=${subject}&body=${body}`;
+}
+
+/**
+ * Intent de Android que abre la **app de Gmail** en modo redacción. Si la app
+ * no está instalada, Chrome usa `S.browser_fallback_url` (el `mailto:`).
+ */
+function enlaceGmailAppAndroid(
+  usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
+  motivo: string | null
+): string {
+  const to = encodeURIComponent(SOPORTE_EMAIL);
+  const subject = encodeURIComponent(ASUNTO_BLOQUEO);
+  const body = encodeURIComponent(mensajeSoporteBloqueo(usuario, motivo));
+  const respaldo = encodeURIComponent(enlaceCorreoRespaldo(usuario, motivo));
   return (
-    'googlegmail://co' +
-    `?to=${encodeURIComponent(SOPORTE_EMAIL)}` +
-    `&subject=${encodeURIComponent(ASUNTO_BLOQUEO)}` +
-    `&body=${encodeURIComponent(cuerpo)}`
+    `intent://co?to=${to}&subject=${subject}&body=${body}` +
+    `#Intent;scheme=googlegmail;package=${PAQUETE_GMAIL_ANDROID}` +
+    `;S.browser_fallback_url=${respaldo};end`
   );
+}
+
+/**
+ * Enlace para redactar el correo de soporte.
+ *
+ * - **Android**: `intent://` que abre la app de Gmail en modo redacción. El
+ *   enlace web de Gmail (`view=cm`) en Android siempre cae en la bandeja de
+ *   entrada en vez del redactor, por eso se usa la app.
+ * - **iOS**: esquema `googlegmail:///co` para abrir la app de Gmail.
+ * - **Escritorio**: compositor web de Gmail (`view=cm`).
+ */
+export function enlaceCorreoSoporte(
+  usuario: { nombre?: string | null; correo?: string | null } | null | undefined,
+  motivo: string | null
+): string {
+  if (esAndroid()) return enlaceGmailAppAndroid(usuario, motivo);
+  if (esIOS()) return enlaceGmailAppIOS(usuario, motivo);
+  return compositorWebGmail(usuario, motivo);
 }
 
 /** Enlace de WhatsApp (wa.me) con el caso del vendedor prellenado. */
