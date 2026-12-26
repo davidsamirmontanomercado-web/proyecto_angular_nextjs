@@ -229,28 +229,46 @@ export async function POST(request: Request) {
       // El comprador reporta una referencia; el administrador verifica el
       // ingreso en la cuenta de la plataforma y libera el pago al vendedor.
       const transferenciaReportada = metodo_pago === 'transferencia';
-      const { data: pedido, error: pedidoErr } = await admin
+      const pedidoBase = {
+        comprador_id: auth.usuario.id,
+        vendedor_id: vendedorId,
+        total,
+        estado: 'pendiente',
+        pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
+        pago_destino: transferenciaReportada ? 'plataforma' : null,
+        pago_referencia: transferenciaReportada ? referenciaUnica : null,
+        pago_actualizado_at: transferenciaReportada ? new Date().toISOString() : null,
+        metodo_pago,
+        ciudad,
+        municipio,
+        direccion,
+        referencia_entrega: referencia_entrega || null
+      };
+      const pedidoConCupon = {
+        ...pedidoBase,
+        subtotal,
+        descuento,
+        cupon_codigo: aplicaCupon ? cuponResuelto!.codigo : null
+      };
+
+      let { data: pedido, error: pedidoErr } = await admin
         .from('pedidos')
-        .insert({
-          comprador_id: auth.usuario.id,
-          vendedor_id: vendedorId,
-          total,
-          subtotal,
-          descuento,
-          cupon_codigo: aplicaCupon ? cuponResuelto!.codigo : null,
-          estado: 'pendiente',
-          pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
-          pago_destino: transferenciaReportada ? 'plataforma' : null,
-          pago_referencia: transferenciaReportada ? referenciaUnica : null,
-          pago_actualizado_at: transferenciaReportada ? new Date().toISOString() : null,
-          metodo_pago,
-          ciudad,
-          municipio,
-          direccion,
-          referencia_entrega: referencia_entrega || null
-        })
+        .insert(pedidoConCupon)
         .select()
         .single();
+
+      // Si aún no se aplicó la migración de cupones (faltan las columnas
+      // subtotal/descuento/cupon_codigo), se reintenta sin ellas para no
+      // bloquear las compras normales. Degradación deliberada: una función
+      // nueva no debe tumbar el flujo de pago que ya funcionaba.
+      if (pedidoErr && columnasCuponFaltantes(pedidoErr) && !aplicaCupon) {
+        console.warn('[Pedidos POST] Migración de cupones pendiente: se guarda el pedido sin columnas de descuento.');
+        ({ data: pedido, error: pedidoErr } = await admin
+          .from('pedidos')
+          .insert(pedidoBase)
+          .select()
+          .single());
+      }
 
       if (pedidoErr) throw pedidoErr;
 
@@ -294,6 +312,25 @@ export async function POST(request: Request) {
     const mapped = mapErrorBD(err);
     return CORS.json(request, { error: mapped?.mensaje || 'Error interno del servidor.' }, mapped?.status || 500);
   }
+}
+
+/**
+ * Detecta el error de "columna inexistente" que aparece cuando la migración de
+ * cupones todavía no se aplicó (faltan subtotal/descuento/cupon_codigo en
+ * `pedidos`). Permite degradar la creación del pedido en vez de fallar.
+ */
+function columnasCuponFaltantes(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? '';
+  const mensaje = (error.message ?? '').toLowerCase();
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    mensaje.includes('schema cache') ||
+    mensaje.includes('subtotal') ||
+    mensaje.includes('descuento') ||
+    mensaje.includes('cupon_codigo')
+  );
 }
 
 /**
