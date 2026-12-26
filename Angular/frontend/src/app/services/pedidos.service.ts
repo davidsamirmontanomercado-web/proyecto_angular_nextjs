@@ -50,6 +50,57 @@ export interface InfoPagoTransferencia {
   daviplata?: string;
 }
 
+/** KPIs resumidos del dashboard de ventas del vendedor. */
+export interface ResumenVentas {
+  ingresosMes: number;
+  ingresosMesAnterior: number;
+  /** Variación porcentual vs. el mes anterior (null si no había ventas previas). */
+  variacionMesPct: number | null;
+  ingresosTotales: number;
+  ingresosLiberados: number;
+  pendienteDesembolso: number;
+  ventasHoy: number;
+  pedidosTotales: number;
+  pedidosMes: number;
+  ticketPromedio: number;
+}
+
+export interface VentaPorEstado {
+  estado: string;
+  cantidad: number;
+  total: number;
+}
+
+export interface ProductoVendido {
+  producto_id: string;
+  nombre: string;
+  imagen: string | null;
+  cantidad: number;
+  ingresos: number;
+}
+
+export interface PuntoTendencia {
+  fecha: string;
+  label: string;
+  total: number;
+  pedidos: number;
+}
+
+export interface VentaPorMes {
+  mes: string;
+  label: string;
+  total: number;
+}
+
+export interface EstadisticasVendedor {
+  moneda: string;
+  resumen: ResumenVentas;
+  porEstado: VentaPorEstado[];
+  topProductos: ProductoVendido[];
+  tendencia: PuntoTendencia[];
+  porMes: VentaPorMes[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -109,6 +160,13 @@ export class PedidosService {
   getPagoConfig(): Observable<{ data: InfoPagoTransferencia | null; configurado: boolean }> {
     return this.http.get<{ data: InfoPagoTransferencia | null; configurado: boolean }>(
       `${this.auth.backendUrl}/api/pagos/config`
+    );
+  }
+
+  /** KPIs de ventas del vendedor autenticado (dashboard "Mi tienda"). */
+  getEstadisticasVendedor(): Observable<{ data: EstadisticasVendedor }> {
+    return this.http.get<{ data: EstadisticasVendedor }>(
+      `${this.auth.backendUrl}/api/vendedor/estadisticas`
     );
   }
 

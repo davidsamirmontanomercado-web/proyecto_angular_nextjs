@@ -1,0 +1,198 @@
+<section class="vv-section">
+  <div class="vv-head">
+    <div>
+      <span class="vv-eyebrow">Tu operación</span>
+      <h2>Panel de ventas</h2>
+      <p>Ingresos, productos más vendidos y tendencia de tu negocio en tiempo real.</p>
+    </div>
+    <div class="vv-head-actions">
+      <button type="button" class="vv-secondary" (click)="cargar()" [disabled]="cargando()">
+        <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+        Refrescar
+      </button>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="vv-loading">
+      <span class="vv-spinner"></span>
+      <p>Calculando tus ventas…</p>
+    </div>
+  } @else if (stats(); as s) {
+    @if (sinVentas()) {
+      <div class="vv-empty">
+        <span class="vv-empty-art"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/></svg></span>
+        <h3>Aún no tienes ventas</h3>
+        <p>Cuando tus clientes compren productos aparecerán aquí tus ingresos, productos más vendidos y la tendencia de tu negocio.</p>
+      </div>
+    } @else {
+      <!-- ===== KPIs principales ===== -->
+      <div class="vv-kpis">
+        <article class="vv-kpi vv-kpi-hero">
+          <div class="vv-kpi-top">
+            <span class="vv-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+            <span class="vv-kpi-label">Ingresos del mes</span>
+          </div>
+          <strong class="vv-kpi-value">{{ s.resumen.ingresosMes | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          <div class="vv-kpi-foot">
+            <span
+              class="vv-delta"
+              [class.up]="claseVariacion(s.resumen.variacionMesPct) === 'up'"
+              [class.down]="claseVariacion(s.resumen.variacionMesPct) === 'down'"
+              [class.flat]="claseVariacion(s.resumen.variacionMesPct) === 'flat'">
+              @if (claseVariacion(s.resumen.variacionMesPct) === 'up') {
+                <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11l4 4 6-6"/><path d="M20 9v-4h-4"/></svg>
+              } @else if (claseVariacion(s.resumen.variacionMesPct) === 'down') {
+                <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 10 13l4-4 6 6"/><path d="M20 15v4h-4"/></svg>
+              }
+              {{ variacionTexto(s.resumen.variacionMesPct) }}
+            </span>
+            <span class="vv-kpi-hint">vs mes anterior</span>
+          </div>
+        </article>
+
+        <article class="vv-kpi">
+          <div class="vv-kpi-top">
+            <span class="vv-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>
+            <span class="vv-kpi-label">Ventas de hoy</span>
+          </div>
+          <strong class="vv-kpi-value">{{ s.resumen.ventasHoy | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          <span class="vv-kpi-hint">Pedidos recibidos hoy</span>
+        </article>
+
+        <article class="vv-kpi">
+          <div class="vv-kpi-top">
+            <span class="vv-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2z"/><path d="M9 7h6M9 11h6"/></svg></span>
+            <span class="vv-kpi-label">Pedidos del mes</span>
+          </div>
+          <strong class="vv-kpi-value">{{ s.resumen.pedidosMes | number }}</strong>
+          <span class="vv-kpi-hint">de {{ s.resumen.pedidosTotales | number }} en total</span>
+        </article>
+
+        <article class="vv-kpi">
+          <div class="vv-kpi-top">
+            <span class="vv-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 3-3 3 3 5-6"/></svg></span>
+            <span class="vv-kpi-label">Ticket promedio</span>
+          </div>
+          <strong class="vv-kpi-value">{{ s.resumen.ticketPromedio | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          <span class="vv-kpi-hint">Por cada pedido vendido</span>
+        </article>
+      </div>
+
+      <!-- ===== KPIs de dinero (escrow) ===== -->
+      <div class="vv-kpis vv-kpis-money">
+        <article class="vv-kpi vv-kpi-line">
+          <span class="vv-kpi-label">Ingresos acumulados</span>
+          <strong class="vv-kpi-value-sm">{{ s.resumen.ingresosTotales | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+        </article>
+        <article class="vv-kpi vv-kpi-line accent-warn">
+          <span class="vv-kpi-label">Por desembolsar</span>
+          <strong class="vv-kpi-value-sm">{{ s.resumen.pendienteDesembolso | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          <span class="vv-kpi-hint">Retenido por LiveMarket</span>
+        </article>
+        <article class="vv-kpi vv-kpi-line accent-ok">
+          <span class="vv-kpi-label">Ya liberado</span>
+          <strong class="vv-kpi-value-sm">{{ s.resumen.ingresosLiberados | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          <span class="vv-kpi-hint">Desembolsado a tu cuenta</span>
+        </article>
+      </div>
+
+      <!-- ===== Tendencia ===== -->
+      <article class="vv-card">
+        <div class="vv-card-head">
+          <h3>Tendencia de ventas</h3>
+          <span class="vv-card-sub">Últimos 14 días</span>
+        </div>
+        <div class="vv-chart">
+          @for (d of s.tendencia; track d.fecha) {
+            <div class="vv-chart-col" [title]="d.pedidos + ' pedido(s) · ' + d.label">
+              <span class="vv-chart-value">{{ d.total > 0 ? (d.total | currency:s.moneda:'symbol-narrow':'1.0-0') : '' }}</span>
+              <div class="vv-chart-track">
+                <div class="vv-chart-bar" [style.height.%]="pct(d.total, maxTendencia())"></div>
+              </div>
+              <span class="vv-chart-label">{{ d.label }}</span>
+            </div>
+          }
+        </div>
+      </article>
+
+      <!-- ===== Estados + Top productos ===== -->
+      <div class="vv-grid-2">
+        <article class="vv-card">
+          <div class="vv-card-head">
+            <h3>Pedidos por estado</h3>
+            <span class="vv-card-sub">{{ totalEstado() | number }} pedidos</span>
+          </div>
+          <ul class="vv-estados">
+            @for (e of s.porEstado; track e.estado) {
+              <li class="vv-estado">
+                <div class="vv-estado-top">
+                  <span class="vv-estado-name">
+                    <span class="vv-dot" [style.background]="colorEstado(e.estado)"></span>
+                    {{ etiquetaEstado(e.estado) }}
+                  </span>
+                  <span class="vv-estado-count">{{ e.cantidad | number }}</span>
+                </div>
+                <div class="vv-bar-track">
+                  <div class="vv-bar-fill" [style.width.%]="pct(e.cantidad, maxEstado())" [style.background]="colorEstado(e.estado)"></div>
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+
+        <article class="vv-card">
+          <div class="vv-card-head">
+            <h3>Productos más vendidos</h3>
+            <span class="vv-card-sub">Top {{ s.topProductos.length }}</span>
+          </div>
+          @if (s.topProductos.length === 0) {
+            <p class="vv-muted">Aún no hay unidades vendidas.</p>
+          } @else {
+            <ul class="vv-top">
+              @for (p of s.topProductos; track p.producto_id; let i = $index) {
+                <li class="vv-top-item">
+                  <span class="vv-rank">{{ i + 1 }}</span>
+                  @if (p.imagen) {
+                    <img class="vv-thumb" [src]="p.imagen" [alt]="p.nombre" loading="lazy">
+                  } @else {
+                    <span class="vv-thumb vv-thumb-empty"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>
+                  }
+                  <div class="vv-top-info">
+                    <span class="vv-top-name">{{ p.nombre }}</span>
+                    <div class="vv-bar-track">
+                      <div class="vv-bar-fill accent" [style.width.%]="pct(p.cantidad, maxProducto())"></div>
+                    </div>
+                  </div>
+                  <div class="vv-top-meta">
+                    <strong>{{ p.cantidad | number }} u.</strong>
+                    <span>{{ p.ingresos | currency:s.moneda:'symbol-narrow':'1.0-0' }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </div>
+
+      <!-- ===== Ventas por mes ===== -->
+      <article class="vv-card">
+        <div class="vv-card-head">
+          <h3>Ventas por mes</h3>
+          <span class="vv-card-sub">Últimos 6 meses</span>
+        </div>
+        <div class="vv-chart">
+          @for (m of s.porMes; track m.mes) {
+            <div class="vv-chart-col">
+              <span class="vv-chart-value">{{ m.total > 0 ? (m.total | currency:s.moneda:'symbol-narrow':'1.0-0') : '' }}</span>
+              <div class="vv-chart-track">
+                <div class="vv-chart-bar" [style.height.%]="pct(m.total, maxMes())"></div>
+              </div>
+              <span class="vv-chart-label">{{ m.label }}</span>
+            </div>
+          }
+        </div>
+      </article>
+    }
+  }
+</section>

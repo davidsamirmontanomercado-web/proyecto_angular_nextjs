@@ -51,6 +51,15 @@
           type="button"
           role="tab"
           class="spn-tab"
+          [class.active]="seccionPanel() === 'ventas'"
+          [attr.aria-selected]="seccionPanel() === 'ventas'"
+          (click)="seccionPanel.set('ventas')">
+          <span class="spn-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 3-3 3 3 5-6"/></svg></span> Ventas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="spn-tab"
           [class.active]="seccionPanel() === 'productos'"
           [attr.aria-selected]="seccionPanel() === 'productos'"
           (click)="seccionPanel.set('productos')">
@@ -76,7 +85,9 @@
         </button>
       </nav>
 
-      @if (seccionPanel() === 'productos') {
+      @if (seccionPanel() === 'ventas') {
+        <app-vendedor-ventas></app-vendedor-ventas>
+      } @else if (seccionPanel() === 'productos') {
         <app-vendedor-productos [embedded]="true"></app-vendedor-productos>
       } @else if (seccionPanel() === 'cupones') {
         <app-vendedor-cupones></app-vendedor-cupones>
