@@ -294,6 +294,15 @@ export async function POST(request: Request) {
 
       pedidosCreados.push(pedido);
 
+      // Aviso in-app al comprador: confirma que su pedido quedó registrado.
+      notificaciones.push({
+        usuario_id: auth.usuario.id,
+        tipo: 'estado_pedido',
+        titulo: `Pedido #${pedido.id} creado`,
+        mensaje: `Tu compra por $${total.toLocaleString('es-CO')} fue registrada.`,
+        enlace: '/dashboard',
+      });
+
       // Aviso in-app al vendedor: entró un pedido nuevo y, si aplicó, su cupón.
       notificaciones.push({
         usuario_id: vendedorId,

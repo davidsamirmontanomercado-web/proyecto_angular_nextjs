@@ -36,6 +36,11 @@ create index if not exists notificaciones_no_leidas_idx
 grant select, update, delete on public.notificaciones to authenticated;
 grant usage on all sequences in schema public to authenticated;
 
+-- El backend las crea con service_role: necesita permiso explícito de escritura
+-- sobre la tabla y su secuencia (salta RLS, pero igual requiere el GRANT).
+grant select, insert, update, delete on public.notificaciones to service_role;
+grant usage, select on sequence public.notificaciones_id_seq to service_role;
+
 alter table public.notificaciones enable row level security;
 
 do $$
