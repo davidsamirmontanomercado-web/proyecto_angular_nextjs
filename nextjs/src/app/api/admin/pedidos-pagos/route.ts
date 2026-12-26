@@ -1,5 +1,6 @@
 import { cors, requireUser, requireRole, mapErrorBD } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
+import { crearNotificaciones, type NuevaNotificacion } from '@/lib/notificaciones';
 import {
   enviarAvisoPagoManual,
   type EstadoAvisoPagoManual,
@@ -38,7 +39,7 @@ export async function PATCH(request: Request) {
     const admin = await createAdminSupabase();
     const { data: pedido, error: fetchErr } = await admin
       .from('pedidos')
-      .select('id, comprador_id, vendedor_id, estado, metodo_pago, pago_estado, pago_destino')
+      .select('id, comprador_id, vendedor_id, estado, metodo_pago, pago_estado, pago_destino, total')
       .eq('id', pedidoId)
       .maybeSingle();
 
@@ -164,6 +165,51 @@ export async function PATCH(request: Request) {
     } catch (mailErr) {
       console.error('[Admin Pagos PATCH] No se pudieron enviar los avisos:', mailErr);
     }
+
+    // Aviso in-app a las partes según la acción del administrador.
+    const numero = `#${pedidoId}`;
+    const avisos: NuevaNotificacion[] = [];
+    if (accion === 'verificar_pago') {
+      avisos.push({
+        usuario_id: pedido.comprador_id,
+        tipo: 'pago',
+        titulo: `Pago verificado · pedido ${numero}`,
+        mensaje: 'LiveMarket verificó tu transferencia y retiene el pago hasta la entrega.',
+        enlace: '/dashboard',
+      });
+      avisos.push({
+        usuario_id: pedido.vendedor_id,
+        tipo: 'pago',
+        titulo: `Pago verificado · pedido ${numero}`,
+        mensaje: 'El pago del pedido fue verificado. Ya puedes aceptarlo y despacharlo.',
+        enlace: '/comprar',
+      });
+    } else if (accion === 'rechazar_reporte') {
+      avisos.push({
+        usuario_id: pedido.comprador_id,
+        tipo: 'pago',
+        titulo: `Pago rechazado · pedido ${numero}`,
+        mensaje: 'Tu comprobante no fue válido. Revisa el motivo y vuelve a reportarlo.',
+        enlace: '/dashboard',
+      });
+    } else if (accion === 'registrar_desembolso') {
+      avisos.push({
+        usuario_id: pedido.vendedor_id,
+        tipo: 'pago_liberado',
+        titulo: `Pago liberado · pedido ${numero}`,
+        mensaje: `LiveMarket desembolsó $${(Number(pedido.total) || 0).toLocaleString('es-CO')} de tu pedido.`,
+        enlace: '/comprar',
+      });
+    } else if (accion === 'registrar_devolucion') {
+      avisos.push({
+        usuario_id: pedido.comprador_id,
+        tipo: 'pago',
+        titulo: `Devolución registrada · pedido ${numero}`,
+        mensaje: 'LiveMarket registró la devolución de tu pago.',
+        enlace: '/dashboard',
+      });
+    }
+    await crearNotificaciones(admin, avisos);
 
     return CORS.json(request, { message: 'Estado de pago actualizado.' }, 200);
   } catch (err) {

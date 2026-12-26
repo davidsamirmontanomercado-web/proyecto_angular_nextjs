@@ -1,0 +1,69 @@
+<div class="notif-wrap">
+  <button
+    type="button"
+    class="notif-btn"
+    [class.active]="abierto()"
+    (click)="toggle()"
+    [attr.aria-label]="notif.noLeidas() > 0 ? 'Notificaciones: ' + notif.noLeidas() + ' sin leer' : 'Notificaciones'"
+    [attr.aria-expanded]="abierto()">
+    <svg class="notif-bell" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+    </svg>
+    @if (notif.noLeidas() > 0) {
+      <span class="notif-badge">{{ notif.noLeidas() > 9 ? '9+' : notif.noLeidas() }}</span>
+    }
+  </button>
+
+  @if (abierto()) {
+    <div class="notif-panel" role="dialog" aria-label="Notificaciones">
+      <div class="notif-head">
+        <span class="notif-head-title">Notificaciones</span>
+        @if (notif.noLeidas() > 0) {
+          <button type="button" class="notif-link" (click)="marcarTodas()">Marcar leídas</button>
+        }
+      </div>
+
+      <div class="notif-list">
+        @if (notif.lista().length === 0) {
+          <div class="notif-empty">
+            <svg class="notif-empty-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+            </svg>
+            <p>Sin notificaciones por ahora.</p>
+            <span>Aquí verás tus pedidos, pagos y cupones.</span>
+          </div>
+        } @else {
+          @for (n of notif.lista(); track n.id) {
+            <button type="button" class="notif-item" [class.unread]="!n.leida" (click)="abrir(n)">
+              <span class="notif-ico" [ngClass]="'t-' + n.tipo">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  @for (d of icono(n.tipo); track d) {
+                    <path [attr.d]="d" />
+                  }
+                </svg>
+              </span>
+              <span class="notif-body">
+                <span class="notif-titulo">{{ n.titulo }}</span>
+                @if (n.mensaje) {
+                  <span class="notif-msg">{{ n.mensaje }}</span>
+                }
+                <span class="notif-time">{{ tiempo(n.created_at) }}</span>
+              </span>
+              @if (!n.leida) {
+                <span class="notif-dot" aria-hidden="true"></span>
+              }
+            </button>
+          }
+        }
+      </div>
+
+      @if (notif.lista().length > 0) {
+        <div class="notif-foot">
+          <button type="button" class="notif-clear" (click)="limpiar()">Limpiar todo</button>
+        </div>
+      }
+    </div>
+  }
+</div>

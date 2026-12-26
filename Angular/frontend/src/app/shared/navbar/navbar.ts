@@ -2,10 +2,11 @@ import { Component, inject, HostListener } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService, VistaRol } from '../../services/auth.service';
 import { CommonModule } from '@angular/common';
+import { CampanitaComponent } from '../campanita/campanita';
 
 @Component({
   selector: 'app-navbar',
-  imports: [RouterLink, RouterLinkActive, CommonModule],
+  imports: [RouterLink, RouterLinkActive, CommonModule, CampanitaComponent],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css'
 })

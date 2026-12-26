@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cors, requireUser, mapErrorBD } from '@/lib/api/http';
 import { exigirTiendaActiva } from '@/lib/api/tienda';
 import { createAdminSupabase } from '@/lib/supabase/server';
+import { crearNotificaciones, type NuevaNotificacion } from '@/lib/notificaciones';
 import {
   enviarCompradorCambioEstado,
   enviarVendedorCambioEstado,
@@ -257,6 +258,30 @@ export async function PATCH(
       console.error('[Pedido PATCH] Error enviando correos:', efectoErr);
     }
 
+    // Aviso in-app a la contraparte cuando cambia el estado del pedido.
+    if (estado !== undefined) {
+      const etiqueta = etiquetaEstadoPedido(estado);
+      const avisos: NuevaNotificacion[] = [];
+      if (esVendedor) {
+        avisos.push({
+          usuario_id: pedido.comprador_id,
+          tipo: 'estado_pedido',
+          titulo: `Pedido #${id}: ${etiqueta}`,
+          mensaje: `Tu pedido cambió de estado a "${etiqueta}".`,
+          enlace: '/dashboard',
+        });
+      } else if (esComprador) {
+        avisos.push({
+          usuario_id: pedido.vendedor_id,
+          tipo: 'estado_pedido',
+          titulo: `Pedido #${id}: ${etiqueta}`,
+          mensaje: `El comprador actualizó el pedido a "${etiqueta}".`,
+          enlace: '/comprar',
+        });
+      }
+      await crearNotificaciones(admin, avisos);
+    }
+
     return CORS.json(request, { data, message: 'Pedido actualizado con éxito.' }, 200);
   } catch (err) {
     console.error('[Pedido PATCH] Error inesperado:', err);
@@ -389,4 +414,16 @@ async function prepararEmailPedido(
     compradorCorreo: comprador?.correo || '',
     vendedorCorreo: vendedor?.correo || '',
   };
+}
+
+/** Etiqueta legible de un estado de pedido (para los avisos in-app). */
+function etiquetaEstadoPedido(estado: string): string {
+  const etiquetas: Record<string, string> = {
+    pendiente: 'Pendiente',
+    confirmado: 'Confirmado',
+    enviado: 'En camino',
+    entregado: 'Entregado',
+    cancelado: 'Cancelado',
+  };
+  return etiquetas[estado] || estado;
 }

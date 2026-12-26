@@ -3,6 +3,7 @@ import { cors, requireUser, requireRole, mapErrorBD, UUID_RE } from '@/lib/api/h
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { getInfoPagoTransferencia, type InfoPagoTransferencia } from '@/lib/pago';
 import { resolverCupon, registrarUsoCupon, type CuponResuelto } from '@/lib/cupones';
+import { crearNotificaciones, type NuevaNotificacion } from '@/lib/notificaciones';
 import {
   enviarVendedorNuevaCompra,
   enviarCompradorPedidoCreado,
@@ -216,6 +217,8 @@ export async function POST(request: Request) {
     }
 
     const pedidosCreados = [];
+    const notificaciones: NuevaNotificacion[] = [];
+    const nombreComprador = (auth.usuario.user_metadata?.nombre as string) || 'Un cliente';
 
     for (const vendedorId in itemsPorVendedor) {
       const vendedorItems = itemsPorVendedor[vendedorId];
@@ -290,7 +293,28 @@ export async function POST(request: Request) {
       if (aplicaCupon) await registrarUsoCupon(admin, cuponResuelto!.id);
 
       pedidosCreados.push(pedido);
+
+      // Aviso in-app al vendedor: entró un pedido nuevo y, si aplicó, su cupón.
+      notificaciones.push({
+        usuario_id: vendedorId,
+        tipo: 'nuevo_pedido',
+        titulo: `Nuevo pedido #${pedido.id}`,
+        mensaje: `${nombreComprador} te compró por $${total.toLocaleString('es-CO')}.`,
+        enlace: '/comprar',
+      });
+      if (aplicaCupon) {
+        notificaciones.push({
+          usuario_id: vendedorId,
+          tipo: 'cupon_usado',
+          titulo: `Cupón ${cuponResuelto!.codigo} usado`,
+          mensaje: `Se aplicó un descuento de $${descuento.toLocaleString('es-CO')} en el pedido #${pedido.id}.`,
+          enlace: '/comprar',
+        });
+      }
     }
+
+    // 2.b Notificar in-app (best-effort: no debe romper la creación del pedido).
+    await crearNotificaciones(admin, notificaciones);
 
     // 3. Notificar por correo (vendedor + comprador). No debe romper la creación
     //    del pedido si el proveedor de correo falla.

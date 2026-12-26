@@ -1,0 +1,129 @@
+.notif-wrap { position: relative; display: flex; align-items: center; }
+
+/* Botón de la campanita (mismo peso visual que el resto de acciones del navbar) */
+.notif-btn {
+  position: relative;
+  width: 40px; height: 40px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+.notif-btn:hover { color: var(--text); border-color: var(--accent); box-shadow: var(--sh-sm); }
+.notif-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+.notif-bell {
+  width: 20px; height: 20px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+.notif-badge {
+  position: absolute; top: -4px; right: -4px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 100px;
+  background: var(--live); color: #fff;
+  font-size: 10px; font-weight: 800; line-height: 1;
+  border: 2px solid var(--bg-elev);
+  box-shadow: 0 2px 6px rgba(255, 59, 48, .4);
+}
+
+/* Panel desplegable */
+.notif-panel {
+  position: absolute; top: calc(100% + 12px); right: 0;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(70vh, 520px);
+  display: flex; flex-direction: column;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-lg);
+  overflow: hidden;
+  z-index: 120;
+  animation: notifIn .18s var(--ease) both;
+}
+@keyframes notifIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.notif-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.notif-head-title { font-size: 14px; font-weight: 700; letter-spacing: -.2px; }
+.notif-link {
+  border: none; background: none; cursor: pointer;
+  color: var(--accent); font-size: 12px; font-weight: 600;
+  padding: 4px 6px; border-radius: 8px; transition: background var(--dur);
+}
+.notif-link:hover { background: var(--accent-soft); }
+
+.notif-list { overflow-y: auto; padding: 6px; flex: 1; }
+
+.notif-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 11px 12px; border-radius: var(--r-sm);
+  border: 1px solid transparent; background: none;
+  transition: background var(--dur), border-color var(--dur);
+}
+.notif-item:hover { background: var(--bg-soft); }
+.notif-item.unread { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+.notif-ico {
+  flex: 0 0 34px; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  background: var(--bg-soft); color: var(--text-soft);
+}
+.notif-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.notif-ico.t-nuevo_pedido { background: #eef4ff; color: #2563eb; }
+.notif-ico.t-cupon_usado { background: #fff4e6; color: #ea8a00; }
+.notif-ico.t-estado_pedido { background: #eef7f0; color: #16a34a; }
+.notif-ico.t-pago { background: #f4f1ff; color: #7c3aed; }
+.notif-ico.t-pago_liberado { background: #effcf3; color: #16a34a; }
+
+.notif-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.notif-titulo { font-size: 13.5px; font-weight: 650; color: var(--text); line-height: 1.3; }
+.notif-msg { font-size: 12.5px; color: var(--text-soft); line-height: 1.45; }
+.notif-time { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+.notif-dot {
+  flex: 0 0 8px; width: 8px; height: 8px; margin-top: 6px;
+  border-radius: 50%; background: var(--accent);
+}
+
+.notif-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 44px 24px; text-align: center; color: var(--text-soft);
+}
+.notif-empty-ic { width: 40px; height: 40px; fill: none; stroke: var(--text-mute); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
+.notif-empty p { font-size: 14px; font-weight: 650; color: var(--text); }
+.notif-empty span { font-size: 12px; color: var(--text-mute); }
+
+.notif-foot { border-top: 1px solid var(--border-soft); padding: 8px 10px; }
+.notif-clear {
+  width: 100%; border: none; background: none; cursor: pointer;
+  padding: 8px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 600; color: var(--text-soft);
+  transition: background var(--dur), color var(--dur);
+}
+.notif-clear:hover { background: var(--err-soft); color: var(--err); }
+
+/* En móvil la campanita queda junto al botón hamburguesa (borde derecho),
+   así que el panel se fija a los lados de la pantalla para no desbordar. */
+@media (max-width: 520px) {
+  .notif-panel {
+    position: fixed;
+    top: 66px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: min(72vh, 520px);
+  }
+}

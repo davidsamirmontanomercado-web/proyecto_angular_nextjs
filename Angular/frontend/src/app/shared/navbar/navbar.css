@@ -45,6 +45,7 @@
   background:var(--accent);border-radius:2px;
 }
 
+.nav-right{display:flex;align-items:center;gap:10px}
 .nav-actions{display:flex;gap:10px;align-items:center}
 
 /* Selector de vista (sólo administrador) */
