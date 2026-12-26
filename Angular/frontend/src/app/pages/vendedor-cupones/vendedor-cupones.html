@@ -1,0 +1,134 @@
+<section class="seller-coupons">
+  <div class="coupons-heading">
+    <div>
+      <span class="coupons-eyebrow">Ofertas</span>
+      <h2>Cupones de descuento</h2>
+      <p>Crea códigos para que tus clientes ahorren en tus productos y cierra más ventas.</p>
+    </div>
+    <button type="button" class="coupons-primary" (click)="abrirCrear()"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Crear cupón</button>
+  </div>
+
+  @if (cargando()) {
+    <div class="coupons-state">
+      <span class="coupons-spinner"></span>
+      <p>Cargando tus cupones…</p>
+    </div>
+  } @else if (cupones().length === 0) {
+    <div class="coupons-empty">
+      <span class="empty-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/><path d="M9 6v12"/></svg></span>
+      <h3>Aún no tienes cupones</h3>
+      <p>Crea tu primer código de descuento y compártelo en tus transmisiones.</p>
+      <button type="button" class="coupons-primary" (click)="abrirCrear()">Crear primer cupón</button>
+    </div>
+  } @else {
+    <div class="coupons-grid">
+      @for (cupon of cupones(); track cupon.id) {
+        <article class="coupon-card" [class.off]="!cupon.activo || vencido(cupon)">
+          <div class="coupon-ticket">
+            <span class="coupon-value">{{ descuentoTexto(cupon) }}</span>
+            <span class="coupon-off">de descuento</span>
+          </div>
+          <div class="coupon-body">
+            <div class="coupon-code-row">
+              <code class="coupon-code">{{ cupon.codigo }}</code>
+              <span class="coupon-pill" [class.paused]="!cupon.activo">
+                {{ vencido(cupon) ? 'Vencido' : (cupon.activo ? 'Activo' : 'Pausado') }}
+              </span>
+            </div>
+            <ul class="coupon-meta">
+              <li>{{ usosTexto(cupon) }}</li>
+              @if (cupon.min_compra > 0) {
+                <li>Mínimo ${{ cupon.min_compra | number:'1.0-0' }}</li>
+              }
+              @if (cupon.expira_at) {
+                <li>{{ vencido(cupon) ? 'Venció' : 'Vence' }} {{ cupon.expira_at | date:'d MMM y' }}</li>
+              } @else {
+                <li>Sin fecha de vencimiento</li>
+              }
+            </ul>
+            <div class="coupon-actions">
+              <button type="button" class="coupons-secondary" (click)="cambiarEstado(cupon)">
+                {{ cupon.activo ? 'Pausar' : 'Activar' }}
+              </button>
+              <button type="button" class="coupons-danger" (click)="pedirEliminar(cupon)" aria-label="Eliminar cupón">Eliminar</button>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+@if (modalAbierto()) {
+  <div class="coupon-modal-backdrop" (click)="cerrarModal()">
+    <section class="coupon-modal" role="dialog" aria-modal="true" aria-labelledby="coupon-modal-title" (click)="$event.stopPropagation()">
+      <header class="coupon-modal-header">
+        <div>
+          <span class="coupons-eyebrow">Nuevo descuento</span>
+          <h2 id="coupon-modal-title">Crear cupón</h2>
+        </div>
+        <button type="button" class="coupon-modal-close" (click)="cerrarModal()" aria-label="Cerrar"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+
+      <form id="coupon-form" class="coupon-form" (ngSubmit)="guardar()">
+        <label class="coupon-field">
+          <span>Código *</span>
+          <input name="codigo" [(ngModel)]="form.codigo" maxlength="20" required placeholder="Ej. BIENVENIDO10">
+          <small>Letras y números, sin espacios. Se guardará en mayúsculas.</small>
+        </label>
+
+        <div class="coupon-form-row">
+          <label class="coupon-field">
+            <span>Tipo de descuento *</span>
+            <select name="tipo" [(ngModel)]="form.tipo">
+              <option value="porcentaje">Porcentaje (%)</option>
+              <option value="monto">Monto fijo ($)</option>
+            </select>
+          </label>
+          <label class="coupon-field">
+            <span>{{ form.tipo === 'porcentaje' ? 'Porcentaje (1-100) *' : 'Monto en pesos *' }}</span>
+            <input name="valor" type="number" [(ngModel)]="form.valor" min="1" step="1" required>
+          </label>
+        </div>
+
+        <div class="coupon-form-row">
+          <label class="coupon-field">
+            <span>Compra mínima ($)</span>
+            <input name="min_compra" type="number" [(ngModel)]="form.min_compra" min="0" step="1000" placeholder="0">
+          </label>
+          <label class="coupon-field">
+            <span>Límite de usos</span>
+            <input name="usos_maximos" type="number" [(ngModel)]="form.usos_maximos" min="1" step="1" placeholder="Ilimitado">
+          </label>
+        </div>
+
+        <label class="coupon-field">
+          <span>Fecha de vencimiento</span>
+          <input name="expira_at" type="date" [(ngModel)]="form.expira_at">
+          <small>Déjala vacía si el cupón no debe vencer.</small>
+        </label>
+      </form>
+
+      <footer class="coupon-modal-actions">
+        <button type="button" class="coupons-secondary" (click)="cerrarModal()" [disabled]="guardando()">Cancelar</button>
+        <button type="submit" form="coupon-form" class="coupons-primary" [disabled]="guardando()">
+          {{ guardando() ? 'Creando…' : 'Crear cupón' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (cuponAEliminar(); as cupon) {
+  <div class="coupon-modal-backdrop coupon-delete-backdrop" (click)="cancelarEliminar()">
+    <section class="coupon-delete-modal" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="delete-mark">!</div>
+      <h2>¿Eliminar este cupón?</h2>
+      <p><strong>{{ cupon.codigo }}</strong> dejará de funcionar de inmediato. Esta acción no se puede deshacer.</p>
+      <div class="coupon-modal-actions">
+        <button type="button" class="coupons-secondary" (click)="cancelarEliminar()">Conservar</button>
+        <button type="button" class="coupons-danger-solid" (click)="confirmarEliminar()">Eliminar cupón</button>
+      </div>
+    </section>
+  </div>
+}

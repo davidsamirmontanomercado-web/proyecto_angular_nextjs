@@ -8,9 +8,11 @@ import { ProductosService, Producto } from '../../services/productos.service';
 import { CategoriasService, Categoria } from '../../services/categorias.service';
 import { PedidosService, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ResenasService, Resena, ResumenCalificacion } from '../../services/resenas.service';
+import { CuponesService, CuponAplicado } from '../../services/cupones.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { VendedorPedidosComponent } from '../vendedor-pedidos/vendedor-pedidos';
+import { VendedorCuponesComponent } from '../vendedor-cupones/vendedor-cupones';
 import { Router } from '@angular/router';
 
 interface ItemCarrito {
@@ -28,7 +30,7 @@ interface GrupoEmpresa {
 @Component({
   selector: 'app-comprar-productos',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent, FooterComponent, VendedorProductosComponent, VendedorPedidosComponent],
+  imports: [CommonModule, FormsModule, NavbarComponent, FooterComponent, VendedorProductosComponent, VendedorPedidosComponent, VendedorCuponesComponent],
   templateUrl: './comprar-productos.html',
   styleUrl: './comprar-productos.css'
 })
@@ -37,6 +39,7 @@ export class ComprarProductosComponent implements OnInit {
   private productosService = inject(ProductosService);
   private categoriasService = inject(CategoriasService);
   private pedidosService = inject(PedidosService);
+  private cuponesService = inject(CuponesService);
   private toast = inject(ToastService);
   private resenasService = inject(ResenasService);
   private router = inject(Router);
@@ -54,7 +57,7 @@ export class ComprarProductosComponent implements OnInit {
   // gestión de su propio negocio ('panel'). Los compradores nunca ven el panel.
   vistaVendedor = signal<'tienda' | 'panel'>('tienda');
   // Sección activa dentro del panel de gestión.
-  seccionPanel = signal<'productos' | 'pedidos'>('productos');
+  seccionPanel = signal<'productos' | 'pedidos' | 'cupones'>('productos');
 
   /** El selector de vistas y el panel sólo se ofrecen a un vendedor autenticado. */
   get puedeGestionarTienda(): boolean {
@@ -74,6 +77,13 @@ export class ComprarProductosComponent implements OnInit {
   transferenciaConfirmada = false;
   // Cantidad de pedidos (empresas) creados en el último checkout.
   pedidosCreados = signal(0);
+
+  // Cupón de descuento del comprador (se aplica a los productos del vendedor
+  // dueño del cupón; el servidor lo revalida al crear el pedido).
+  cuponCodigo = '';
+  cuponAplicado = signal<CuponAplicado | null>(null);
+  cuponError = signal('');
+  cuponValidando = signal(false);
 
   // Calificación promedio de cada vendedor (estrellas del catálogo) y estado
   // del panel de reseñas que se abre desde la tienda.
@@ -206,6 +216,7 @@ export class ComprarProductosComponent implements OnInit {
     } else {
       this.carrito.set([...actual, { producto, cantidad }]);
     }
+    this.invalidarCupon();
     this.save();
     this.toast.ok('Producto añadido al carrito');
   }
@@ -337,6 +348,7 @@ export class ComprarProductosComponent implements OnInit {
       pago_referencia: this.formEntrega.metodo_pago === 'transferencia'
         ? this.referenciaTransferencia.trim()
         : '',
+      cupon_codigo: this.cuponAplicado()?.cupon.codigo || '',
       items: this.carrito().map(item => ({
         producto_id: item.producto.id,
         vendedor_id: item.producto.vendedor_id,
@@ -355,6 +367,7 @@ export class ComprarProductosComponent implements OnInit {
             ? `¡Pedido enviado a ${empresas} empresas con éxito!`
             : '¡Pedido enviado a la empresa con éxito!');
         this.carrito.set([]);
+        this.quitarCupon();
         this.save();
         this.enviandoPedido.set(false);
         // Se conserva el modal abierto mostrando las instrucciones de pago.
@@ -397,6 +410,7 @@ export class ComprarProductosComponent implements OnInit {
     if (nuevaCantidad > 0) {
       item.cantidad = nuevaCantidad;
       this.carrito.set([...actual]);
+      this.invalidarCupon();
       this.save();
     }
   }
@@ -405,6 +419,7 @@ export class ComprarProductosComponent implements OnInit {
     const actual = this.carrito();
     actual.splice(index, 1);
     this.carrito.set([...actual]);
+    this.invalidarCupon();
     this.save();
   }
 
@@ -414,6 +429,64 @@ export class ComprarProductosComponent implements OnInit {
 
   get total() {
     return this.carrito().reduce((sum, item) => sum + (item.producto.precio * item.cantidad), 0);
+  }
+
+  /** Descuento del cupón aplicado (0 si no hay ninguno). */
+  get descuento(): number {
+    return this.cuponAplicado()?.descuento || 0;
+  }
+
+  /** Total a pagar tras aplicar el cupón. */
+  get totalConDescuento(): number {
+    return Math.max(0, this.total - this.descuento);
+  }
+
+  /** Valida el código de cupón contra el carrito y muestra el descuento. */
+  aplicarCupon() {
+    const codigo = this.cuponCodigo.trim().toUpperCase();
+    if (!codigo) {
+      this.cuponError.set('Escribe un código de cupón.');
+      return;
+    }
+    const items = this.carrito().map(item => ({
+      producto_id: item.producto.id,
+      cantidad: item.cantidad
+    }));
+    if (!items.length) {
+      this.cuponError.set('Tu carrito está vacío.');
+      return;
+    }
+    this.cuponValidando.set(true);
+    this.cuponError.set('');
+    this.cuponesService.validarCupon(codigo, items).subscribe({
+      next: (res) => {
+        this.cuponValidando.set(false);
+        this.cuponAplicado.set(res);
+        this.cuponCodigo = res.cupon.codigo;
+        this.toast.ok(res.message || 'Cupón aplicado.');
+      },
+      error: (err) => {
+        this.cuponValidando.set(false);
+        this.cuponAplicado.set(null);
+        this.cuponError.set(err.error?.error || 'El cupón no es válido.');
+      }
+    });
+  }
+
+  /** Quita el cupón aplicado. */
+  quitarCupon() {
+    this.cuponAplicado.set(null);
+    this.cuponError.set('');
+    this.cuponCodigo = '';
+  }
+
+  /** El carrito cambió: el descuento puede quedar desfasado, se invalida. */
+  private invalidarCupon() {
+    if (this.cuponAplicado()) {
+      this.cuponAplicado.set(null);
+      this.cuponError.set('');
+      this.cuponCodigo = '';
+    }
   }
 
   setCantidad(prodId: string, val: number) {

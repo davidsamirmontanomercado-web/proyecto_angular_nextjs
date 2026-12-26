@@ -1223,3 +1223,31 @@
   .resena-item { padding: 12px 14px; }
 }
 
+/* ============ CUPÓN DE DESCUENTO ============ */
+.cupon-form { display: flex; gap: 8px; }
+.cupon-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm, 12px);
+  background: var(--bg-soft);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  text-transform: uppercase;
+}
+.cupon-form input:focus { outline: none; border-color: var(--accent); }
+.cupon-form .btn { white-space: nowrap; }
+.cupon-error { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: #dc3545; }
+
+.cupon-aplicado { display: flex; align-items: center; gap: 12px; }
+.cupon-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cupon-code { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; color: var(--text); }
+.cupon-meta { font-size: 12px; color: var(--text-soft); }
+.cupon-ahorro { margin-left: auto; font-size: 16px; font-weight: 900; color: #16a34a; white-space: nowrap; }
+
+.review-total.descuento { border-top: none; padding-top: 6px; }
+.review-total.descuento span { font-size: 13px; }
+.review-total.descuento strong { font-size: 16px; color: #16a34a; letter-spacing: 0; }
+

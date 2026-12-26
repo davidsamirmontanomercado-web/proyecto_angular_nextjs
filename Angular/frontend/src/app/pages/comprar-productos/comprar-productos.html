@@ -65,10 +65,21 @@
           (click)="seccionPanel.set('pedidos')">
           <span class="spn-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2z"/><path d="M9 7h6M9 11h6"/></svg></span> Pedidos
         </button>
+        <button
+          type="button"
+          role="tab"
+          class="spn-tab"
+          [class.active]="seccionPanel() === 'cupones'"
+          [attr.aria-selected]="seccionPanel() === 'cupones'"
+          (click)="seccionPanel.set('cupones')">
+          <span class="spn-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6M12 3v13M8 7l4-4 4 4"/></svg></span> Cupones
+        </button>
       </nav>
 
       @if (seccionPanel() === 'productos') {
         <app-vendedor-productos [embedded]="true"></app-vendedor-productos>
+      } @else if (seccionPanel() === 'cupones') {
+        <app-vendedor-cupones></app-vendedor-cupones>
       } @else {
         <app-vendedor-pedidos></app-vendedor-pedidos>
       }
@@ -460,7 +471,7 @@
                         }
                       </div>
                       <p class="transfer-note">
-                        Transfiere <strong>{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> a esta cuenta y guarda el número de operación. LiveMarket retendrá el pago y lo liberará al vendedor tras la entrega.
+                        Transfiere <strong>{{ totalConDescuento | currency:'COP':'symbol-narrow':'1.0-0' }}</strong> a esta cuenta y guarda el número de operación. LiveMarket retendrá el pago y lo liberará al vendedor tras la entrega.
                       </p>
                     } @else {
                       <p class="transfer-note warning">Cargando la cuenta de pago… si no aparece, elige contra entrega o contacta a soporte.</p>
@@ -476,7 +487,7 @@
                     </div>
                     <label class="transfer-check">
                       <input type="checkbox" [(ngModel)]="transferenciaConfirmada">
-                      <span>Confirmo que ya transferí {{ total | currency:'COP':'symbol-narrow':'1.0-0' }} a LiveMarket.</span>
+                      <span>Confirmo que ya transferí {{ totalConDescuento | currency:'COP':'symbol-narrow':'1.0-0' }} a LiveMarket.</span>
                     </label>
                   </div>
                 }
@@ -501,9 +512,53 @@
               }
             </div>
 
+            <div class="review-block mt-4">
+              <label class="review-label"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6M12 3v13M8 7l4-4 4 4"/></svg> Cupón de descuento</label>
+              <div class="review-card">
+                @if (cuponAplicado(); as cupon) {
+                  <div class="cupon-aplicado">
+                    <div class="cupon-info">
+                      <span class="cupon-code">{{ cupon.cupon.codigo }}</span>
+                      <span class="cupon-meta">
+                        {{ cupon.cupon.tipo === 'porcentaje' ? cupon.cupon.valor + '%' : (cupon.cupon.valor | currency:'COP':'symbol-narrow':'1.0-0') }} en {{ cupon.cupon.vendedor_nombre }}
+                      </span>
+                    </div>
+                    <strong class="cupon-ahorro">-{{ descuento | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+                    <button type="button" class="btn-copy" (click)="quitarCupon()" title="Quitar cupón" aria-label="Quitar cupón"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                  </div>
+                } @else {
+                  <div class="cupon-form">
+                    <input
+                      type="text"
+                      [(ngModel)]="cuponCodigo"
+                      placeholder="Escribe tu código de cupón"
+                      maxlength="20"
+                      (keyup.enter)="aplicarCupon()"
+                      [disabled]="cuponValidando()">
+                    <button type="button" class="btn btn-outline" (click)="aplicarCupon()" [disabled]="cuponValidando()">
+                      {{ cuponValidando() ? 'Validando...' : 'Aplicar' }}
+                    </button>
+                  </div>
+                  @if (cuponError()) {
+                    <p class="cupon-error">{{ cuponError() }}</p>
+                  }
+                }
+              </div>
+            </div>
+
+            @if (descuento > 0) {
+              <div class="review-total mt-6">
+                <span>Subtotal</span>
+                <strong>{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+              </div>
+              <div class="review-total descuento">
+                <span>Descuento{{ cuponAplicado()?.cupon?.codigo ? ' · ' + cuponAplicado()?.cupon?.codigo : '' }}</span>
+                <strong>-{{ descuento | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+              </div>
+            }
             <div class="review-total mt-6">
               <span>Total del pedido</span>
-              <strong>{{ total | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
+              <strong>{{ totalConDescuento | currency:'COP':'symbol-narrow':'1.0-0' }}</strong>
             </div>
           </div>
 

@@ -19,6 +19,9 @@ export interface Pedido {
   comprador_id: string;
   vendedor_id: string;
   total: number;
+  subtotal?: number | null;
+  descuento?: number;
+  cupon_codigo?: string | null;
   estado: 'pendiente' | 'confirmado' | 'enviado' | 'entregado' | 'cancelado';
   pago_estado?: PagoEstado;
   pago_destino?: 'plataforma' | 'vendedor' | null;

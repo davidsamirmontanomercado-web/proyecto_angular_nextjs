@@ -2,6 +2,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { cors, requireUser, requireRole, mapErrorBD, UUID_RE } from '@/lib/api/http';
 import { createAdminSupabase } from '@/lib/supabase/server';
 import { getInfoPagoTransferencia, type InfoPagoTransferencia } from '@/lib/pago';
+import { resolverCupon, registrarUsoCupon, type CuponResuelto } from '@/lib/cupones';
 import {
   enviarVendedorNuevaCompra,
   enviarCompradorPedidoCreado,
@@ -88,7 +89,8 @@ export async function POST(request: Request) {
       municipio,
       direccion,
       referencia_entrega,
-      pago_referencia
+      pago_referencia,
+      cupon_codigo
     } = body;
 
     if (!Array.isArray(itemsSolicitados) || !itemsSolicitados.length || itemsSolicitados.length > 50 ||
@@ -180,6 +182,20 @@ export async function POST(request: Request) {
       );
     }
 
+    // Cupón opcional: se revalida aquí (nunca se confía en el descuento del
+    // cliente) con los precios reales y sólo aplica a los productos de su
+    // vendedor. Si el código venía pero ya no es válido, se rechaza el pedido.
+    let cuponResuelto: CuponResuelto | null = null;
+    if (typeof cupon_codigo === 'string' && cupon_codigo.trim()) {
+      const res = await resolverCupon(
+        admin,
+        cupon_codigo,
+        items.map((i: any) => ({ producto_id: i.producto_id, cantidad: i.cantidad }))
+      );
+      if (!res.ok) return CORS.json(request, { error: res.mensaje }, res.status);
+      cuponResuelto = res.cupon;
+    }
+
     // Escrow: el comprador transfiere a la cuenta de la plataforma (nunca al
     // Nequi del vendedor). El administrador verifica el ingreso y libera el
     // desembolso al vendedor cuando el pedido se entrega. Todos los pedidos del
@@ -203,7 +219,12 @@ export async function POST(request: Request) {
 
     for (const vendedorId in itemsPorVendedor) {
       const vendedorItems = itemsPorVendedor[vendedorId];
-      const total = vendedorItems.reduce((sum: number, item: any) => sum + (item.precio_unitario * item.cantidad), 0);
+      const subtotal = vendedorItems.reduce((sum: number, item: any) => sum + (item.precio_unitario * item.cantidad), 0);
+
+      // El cupón sólo descuenta los productos del vendedor al que pertenece.
+      const aplicaCupon = !!cuponResuelto && String(cuponResuelto.vendedor_id) === String(vendedorId);
+      const descuento = aplicaCupon ? cuponResuelto!.descuento : 0;
+      const total = Math.max(0, subtotal - descuento);
 
       // El comprador reporta una referencia; el administrador verifica el
       // ingreso en la cuenta de la plataforma y libera el pago al vendedor.
@@ -214,6 +235,9 @@ export async function POST(request: Request) {
           comprador_id: auth.usuario.id,
           vendedor_id: vendedorId,
           total,
+          subtotal,
+          descuento,
+          cupon_codigo: aplicaCupon ? cuponResuelto!.codigo : null,
           estado: 'pendiente',
           pago_estado: transferenciaReportada ? 'reportado' : 'no_aplica',
           pago_destino: transferenciaReportada ? 'plataforma' : null,
@@ -243,6 +267,9 @@ export async function POST(request: Request) {
         .insert(itemsToInsert);
 
       if (itemsErr) throw itemsErr;
+
+      // Se registra el uso del cupón una sola vez (sólo el pedido de su vendedor).
+      if (aplicaCupon) await registrarUsoCupon(admin, cuponResuelto!.id);
 
       pedidosCreados.push(pedido);
     }
