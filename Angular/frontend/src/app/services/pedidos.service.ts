@@ -229,4 +229,9 @@ export class PedidosService {
     return this.http.get<{ data: IngresosAdmin }>(`${this.auth.backendUrl}/api/admin/ingresos`);
   }
 
+  /** Reporte Excel (.xlsx) del detalle de ingresos de la plataforma (admin). */
+  descargarReporteIngresos(): Observable<Blob> {
+    return this.http.get(`${this.auth.backendUrl}/api/admin/ingresos/reporte`, { responseType: 'blob' });
+  }
+
 }

@@ -25,6 +25,7 @@ export class AdminIngresosComponent implements OnInit {
 
   stats = signal<IngresosAdmin | null>(null);
   cargando = signal(true);
+  exportando = signal(false);
 
   // Escalas máximas para dimensionar las barras (nunca 0 para no dividir por 0).
   maxTendencia = computed(() => Math.max(1, ...(this.stats()?.tendencia ?? []).map((d) => d.total)));
@@ -60,6 +61,28 @@ export class AdminIngresosComponent implements OnInit {
       error: (err) => {
         this.toast.err(err.error?.error || 'No se pudieron cargar los ingresos.');
         this.cargando.set(false);
+      }
+    });
+  }
+
+  /** Exporta a Excel el detalle de ingresos (todos los pedidos). */
+  exportarExcel(): void {
+    this.exportando.set(true);
+    this.pedidosService.descargarReporteIngresos().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `ingresos-livemarket-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        document.body.removeChild(enlace);
+        URL.revokeObjectURL(url);
+        this.exportando.set(false);
+      },
+      error: () => {
+        this.toast.err('No se pudo generar el reporte. Intenta de nuevo.');
+        this.exportando.set(false);
       }
     });
   }
