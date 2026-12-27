@@ -102,7 +102,10 @@ export class ComprarProductosComponent implements OnInit {
     vendedorId: '',
     orden: 'recientes',
     minPrecio: null as number | null,
-    maxPrecio: null as number | null
+    maxPrecio: null as number | null,
+    condicion: '',
+    soloDisponibles: false,
+    minCalificacion: null as number | null
   };
 
   ordenes = [
@@ -110,6 +113,19 @@ export class ComprarProductosComponent implements OnInit {
     { valor: 'precio_asc', etiqueta: 'Precio: menor a mayor' },
     { valor: 'precio_desc', etiqueta: 'Precio: mayor a menor' },
     { valor: 'nombre_asc', etiqueta: 'Nombre: A - Z' }
+  ];
+
+  condiciones = [
+    { valor: '', etiqueta: 'Cualquier condición' },
+    { valor: 'nuevo', etiqueta: 'Nuevo' },
+    { valor: 'usado', etiqueta: 'Usado' }
+  ];
+
+  calificacionesFiltro = [
+    { valor: null as number | null, etiqueta: 'Cualquier calificación' },
+    { valor: 3, etiqueta: '3★ o más' },
+    { valor: 4, etiqueta: '4★ o más' },
+    { valor: 4.5, etiqueta: '4.5★ o más' }
   ];
 
   // Datos de entrega
@@ -151,6 +167,9 @@ export class ComprarProductosComponent implements OnInit {
     if (this.filtros.orden) params.orden = this.filtros.orden;
     if (this.filtros.minPrecio) params.minPrecio = this.filtros.minPrecio;
     if (this.filtros.maxPrecio) params.maxPrecio = this.filtros.maxPrecio;
+    if (this.filtros.condicion) params.condicion = this.filtros.condicion;
+    if (this.filtros.soloDisponibles) params.disponibles = 'true';
+    if (this.filtros.minCalificacion) params.minCalificacion = this.filtros.minCalificacion;
 
     this.productosService.getProductos(params).subscribe({
       next: (res) => {
@@ -197,13 +216,14 @@ export class ComprarProductosComponent implements OnInit {
   }
 
   limpiarFiltros() {
-    this.filtros = { q: '', categoria: '', vendedorId: '', orden: 'recientes', minPrecio: null, maxPrecio: null };
+    this.filtros = { q: '', categoria: '', vendedorId: '', orden: 'recientes', minPrecio: null, maxPrecio: null, condicion: '', soloDisponibles: false, minCalificacion: null };
     this.cargarProductos();
   }
 
   get hayFiltrosActivos(): boolean {
     return !!(this.filtros.q || this.filtros.categoria || this.filtros.vendedorId ||
-      this.filtros.minPrecio || this.filtros.maxPrecio || this.filtros.orden !== 'recientes');
+      this.filtros.minPrecio || this.filtros.maxPrecio || this.filtros.orden !== 'recientes' ||
+      this.filtros.condicion || this.filtros.soloDisponibles || this.filtros.minCalificacion);
   }
 
   agregarAlCarrito(producto: Producto) {

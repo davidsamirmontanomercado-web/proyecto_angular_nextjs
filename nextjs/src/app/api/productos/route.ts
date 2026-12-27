@@ -28,6 +28,9 @@ export async function GET(request: Request) {
   const maxPrecio = searchParams.get('maxPrecio');
   const vendedorId = searchParams.get('vendedorId');
   const orden = searchParams.get('orden') || 'recientes';
+  const condicion = searchParams.get('condicion') || '';
+  const soloDisponibles = searchParams.get('disponibles') === 'true';
+  const minCalificacion = searchParams.get('minCalificacion');
 
   try {
     let db: Awaited<ReturnType<typeof createAnonSupabase>>;
@@ -95,6 +98,30 @@ export async function GET(request: Request) {
 
     if (vendedorId && !misProductos) {
       q = q.eq('vendedor_id', vendedorId);
+    }
+
+    // Filtros avanzados del catálogo público (no aplican a "mis productos").
+    if (!misProductos) {
+      if (condicion === 'nuevo' || condicion === 'usado') {
+        q = q.eq('condicion', condicion);
+      }
+      if (soloDisponibles) {
+        q = q.gt('stock', 0);
+      }
+      const minCal = minCalificacion === null ? null : Number(minCalificacion);
+      if (minCal !== null && Number.isFinite(minCal) && minCal > 0) {
+        // Sólo vendedores cuyo promedio de reseñas alcanza el mínimo pedido.
+        const { data: calificados, error: calErr } = await db
+          .from('vendedores_calificacion')
+          .select('vendedor_id')
+          .gte('promedio', minCal);
+        if (calErr) throw calErr;
+        const ids = (calificados ?? []).map((r) => r.vendedor_id as string);
+        if (!ids.length) {
+          return CORS.json(request, { data: [] }, 200);
+        }
+        q = q.in('vendedor_id', ids);
+      }
     }
 
     switch (orden) {

@@ -163,6 +163,32 @@
         </select>
       </div>
 
+      <div class="filter-group">
+        <label>Condición</label>
+        <select [(ngModel)]="filtros.condicion" (change)="aplicarFiltros()">
+          @for (c of condiciones; track c.valor) {
+            <option [value]="c.valor">{{ c.etiqueta }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Calificación del vendedor</label>
+        <select [(ngModel)]="filtros.minCalificacion" (change)="aplicarFiltros()">
+          @for (c of calificacionesFiltro; track c.etiqueta) {
+            <option [ngValue]="c.valor">{{ c.etiqueta }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>Disponibilidad</label>
+        <label class="filter-check">
+          <input type="checkbox" [(ngModel)]="filtros.soloDisponibles" (change)="aplicarFiltros()">
+          <span>Solo disponibles</span>
+        </label>
+      </div>
+
       <button class="btn-ghost btn-sm" (click)="limpiarFiltros()" *ngIf="hayFiltrosActivos">
         Limpiar Filtros
       </button>
