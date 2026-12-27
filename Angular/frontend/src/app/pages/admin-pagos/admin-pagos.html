@@ -7,9 +7,15 @@
       <h1>Pagos retenidos por LiveMarket</h1>
       <p>Verifica las transferencias recibidas en la cuenta de LiveMarket y registra el desembolso al vendedor o la devolución al comprador.</p>
     </div>
-    <button type="button" class="btn btn-ghost" (click)="cargarPedidos()" [disabled]="cargando()">
-      {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
-    </button>
+    <div class="admin-pagos-head-actions">
+      <button type="button" class="btn btn-ghost" (click)="exportarCsv()" [disabled]="exportando()">
+        <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        {{ exportando() ? 'Generando…' : 'Exportar CSV' }}
+      </button>
+      <button type="button" class="btn btn-ghost" (click)="cargarPedidos()" [disabled]="cargando()">
+        {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+      </button>
+    </div>
   </header>
 
   <section class="admin-pagos-summary" aria-label="Resumen de pagos">

@@ -21,6 +21,7 @@ export class AdminPagosComponent implements OnInit {
 
   pedidos = signal<Pedido[]>([]);
   cargando = signal(true);
+  exportando = signal(false);
   pagoEnProceso = signal<number | null>(null);
   referenciasOperacion: Record<number, string> = {};
   observacionesPago: Record<number, string> = {};
@@ -103,6 +104,28 @@ export class AdminPagosComponent implements OnInit {
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard.writeText(valor).then(() => this.toast.ok('Copiado al portapapeles')).catch(() => {});
     }
+  }
+
+  /** Exporta a CSV el detalle de pagos (escrow) para conciliación. */
+  exportarCsv(): void {
+    this.exportando.set(true);
+    this.pedidosService.descargarReportePagos().subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `pagos-livermarket-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        document.body.removeChild(enlace);
+        URL.revokeObjectURL(url);
+        this.exportando.set(false);
+      },
+      error: () => {
+        this.toast.err('No se pudo generar el reporte. Intenta de nuevo.');
+        this.exportando.set(false);
+      }
+    });
   }
 
   etiquetaEstado(estado: string): string {

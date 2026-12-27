@@ -23,6 +23,7 @@ export class VendedorVentasComponent implements OnInit {
 
   stats = signal<EstadisticasVendedor | null>(null);
   cargando = signal(true);
+  exportando = signal(false);
 
   // Escalas máximas para dimensionar las barras (nunca 0 para no dividir por 0).
   maxTendencia = computed(() => Math.max(1, ...(this.stats()?.tendencia ?? []).map((d) => d.total)));
@@ -58,6 +59,37 @@ export class VendedorVentasComponent implements OnInit {
         this.cargando.set(false);
       }
     });
+  }
+
+  /** Exporta a CSV el detalle de ventas del vendedor (se abre en Excel). */
+  exportarCsv(): void {
+    this.exportando.set(true);
+    this.pedidosService.descargarReporteVentas().subscribe({
+      next: (blob) => {
+        this.guardarBlob(blob, `ventas-${this.fechaArchivo()}.csv`);
+        this.exportando.set(false);
+      },
+      error: () => {
+        this.toast.err('No se pudo generar el reporte. Intenta de nuevo.');
+        this.exportando.set(false);
+      }
+    });
+  }
+
+  /** Dispara la descarga de un Blob en el navegador. */
+  private guardarBlob(blob: Blob, nombre: string): void {
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+    URL.revokeObjectURL(url);
+  }
+
+  private fechaArchivo(): string {
+    return new Date().toISOString().slice(0, 10);
   }
 
   /** Porcentaje (0-100) de un valor respecto a un máximo, para las barras. */

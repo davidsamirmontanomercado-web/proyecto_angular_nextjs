@@ -170,4 +170,14 @@ export class PedidosService {
     );
   }
 
+  /** Reporte CSV de ventas del vendedor autenticado (mi tienda → Ventas). */
+  descargarReporteVentas(): Observable<Blob> {
+    return this.http.get(`${this.auth.backendUrl}/api/vendedor/reportes`, { responseType: 'blob' });
+  }
+
+  /** Reporte CSV de pagos (escrow) para administradores. */
+  descargarReportePagos(): Observable<Blob> {
+    return this.http.get(`${this.auth.backendUrl}/api/admin/reportes`, { responseType: 'blob' });
+  }
+
 }

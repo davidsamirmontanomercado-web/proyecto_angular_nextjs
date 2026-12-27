@@ -46,7 +46,7 @@
   font-size: 13px;
 }
 
-.vv-head-actions { flex: 0 0 auto; }
+.vv-head-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 10px; }
 
 .vv-secondary {
   display: inline-flex;
