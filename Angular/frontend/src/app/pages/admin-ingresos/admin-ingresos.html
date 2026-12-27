@@ -1,0 +1,272 @@
+<app-navbar></app-navbar>
+
+<main class="container page-top admin-ingresos-page">
+  <section class="ai-section">
+    <div class="ai-head">
+      <div>
+        <span class="ai-eyebrow">Vista general de la plataforma</span>
+        <h2>Panel de ingresos</h2>
+        <p>Dinero ingresado, retenido en escrow, liberado y reembolsado, junto con las tendencias y los mejores vendedores.</p>
+      </div>
+      <div class="ai-head-actions">
+        <button type="button" class="ai-secondary" (click)="cargar()" [disabled]="cargando()">
+          <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+          Refrescar
+        </button>
+      </div>
+    </div>
+
+    @if (cargando()) {
+      <div class="ai-loading">
+        <span class="ai-spinner"></span>
+        <p>Calculando los ingresos de la plataforma…</p>
+      </div>
+    } @else if (stats(); as s) {
+      @if (sinDatos()) {
+        <div class="ai-empty">
+          <span class="ai-empty-art"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/></svg></span>
+          <h3>Aún no hay ingresos registrados</h3>
+          <p>Cuando los compradores realicen pedidos aparecerán aquí los ingresos, el dinero retenido en escrow y las tendencias de la plataforma.</p>
+        </div>
+      } @else {
+        <!-- ===== KPIs principales ===== -->
+        <div class="ai-kpis">
+          <article class="ai-kpi ai-kpi-hero">
+            <div class="ai-kpi-top">
+              <span class="ai-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <span class="ai-kpi-label">Ingresos del mes</span>
+            </div>
+            <strong class="ai-kpi-value">{{ s.resumen.ingresosMes | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <div class="ai-kpi-foot">
+              <span
+                class="ai-delta"
+                [class.up]="claseVariacion(s.resumen.variacionMesPct) === 'up'"
+                [class.down]="claseVariacion(s.resumen.variacionMesPct) === 'down'"
+                [class.flat]="claseVariacion(s.resumen.variacionMesPct) === 'flat'">
+                @if (claseVariacion(s.resumen.variacionMesPct) === 'up') {
+                  <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11l4 4 6-6"/><path d="M20 9v-4h-4"/></svg>
+                } @else if (claseVariacion(s.resumen.variacionMesPct) === 'down') {
+                  <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 10 13l4-4 6 6"/><path d="M20 15v4h-4"/></svg>
+                }
+                {{ variacionTexto(s.resumen.variacionMesPct) }}
+              </span>
+              <span class="ai-kpi-hint">vs mes anterior</span>
+            </div>
+          </article>
+
+          <article class="ai-kpi">
+            <div class="ai-kpi-top">
+              <span class="ai-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span>
+              <span class="ai-kpi-label">Ingresos de hoy</span>
+            </div>
+            <strong class="ai-kpi-value">{{ s.resumen.ventasHoy | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <span class="ai-kpi-hint">Pedidos realizados hoy</span>
+          </article>
+
+          <article class="ai-kpi">
+            <div class="ai-kpi-top">
+              <span class="ai-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-3-2z"/><path d="M9 7h6M9 11h6"/></svg></span>
+              <span class="ai-kpi-label">Pedidos del mes</span>
+            </div>
+            <strong class="ai-kpi-value">{{ s.resumen.pedidosMes | number }}</strong>
+            <span class="ai-kpi-hint">de {{ s.resumen.pedidosTotales | number }} en total</span>
+          </article>
+
+          <article class="ai-kpi">
+            <div class="ai-kpi-top">
+              <span class="ai-kpi-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 3-3 3 3 5-6"/></svg></span>
+              <span class="ai-kpi-label">Ticket promedio</span>
+            </div>
+            <strong class="ai-kpi-value">{{ s.resumen.ticketPromedio | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <span class="ai-kpi-hint">Por cada pedido</span>
+          </article>
+        </div>
+
+        <!-- ===== KPIs de dinero (escrow) ===== -->
+        <div class="ai-kpis ai-kpis-money">
+          <article class="ai-kpi ai-kpi-line">
+            <span class="ai-kpi-label">Ingresos acumulados</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.ingresosTotales | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+          </article>
+          <article class="ai-kpi ai-kpi-line accent-warn">
+            <span class="ai-kpi-label">Retenido (por desembolsar)</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.totalRetenido | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <span class="ai-kpi-hint">Dinero en escrow pendiente de liberar</span>
+          </article>
+          <article class="ai-kpi ai-kpi-line accent-ok">
+            <span class="ai-kpi-label">Ya liberado</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.totalLiberado | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <span class="ai-kpi-hint">Desembolsado a los vendedores</span>
+          </article>
+          <article class="ai-kpi ai-kpi-line accent-danger">
+            <span class="ai-kpi-label">Reembolsado</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.totalReembolsado | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+            <span class="ai-kpi-hint">Devuelto a los compradores</span>
+          </article>
+        </div>
+
+        <!-- ===== Tendencia ===== -->
+        <article class="ai-card">
+          <div class="ai-card-head">
+            <h3>Ingresos por día</h3>
+            <span class="ai-card-sub">Últimos 14 días</span>
+          </div>
+          <div class="ai-chart">
+            @for (d of s.tendencia; track d.fecha) {
+              <div class="ai-chart-col" [title]="d.pedidos + ' pedido(s) · ' + d.label">
+                <span class="ai-chart-value">{{ d.total > 0 ? (d.total | currency:s.moneda:'symbol-narrow':'1.0-0') : '' }}</span>
+                <div class="ai-chart-track">
+                  <div class="ai-chart-bar" [style.height.%]="pct(d.total, maxTendencia())"></div>
+                </div>
+                <span class="ai-chart-label">{{ d.label }}</span>
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Estados + Top productos ===== -->
+        <div class="ai-grid-2">
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3>Pedidos por estado</h3>
+              <span class="ai-card-sub">{{ totalEstado() | number }} pedidos</span>
+            </div>
+            <ul class="ai-estados">
+              @for (e of s.porEstado; track e.estado) {
+                <li class="ai-estado">
+                  <div class="ai-estado-top">
+                    <span class="ai-estado-name">
+                      <span class="ai-dot" [style.background]="colorEstado(e.estado)"></span>
+                      {{ etiquetaEstado(e.estado) }}
+                    </span>
+                    <span class="ai-estado-count">{{ e.cantidad | number }}</span>
+                  </div>
+                  <div class="ai-bar-track">
+                    <div class="ai-bar-fill" [style.width.%]="pct(e.cantidad, maxEstado())" [style.background]="colorEstado(e.estado)"></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          </article>
+
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3>Productos más vendidos</h3>
+              <span class="ai-card-sub">Top {{ s.topProductos.length }}</span>
+            </div>
+            @if (s.topProductos.length === 0) {
+              <p class="ai-muted">Aún no hay unidades vendidas.</p>
+            } @else {
+              <ul class="ai-top">
+                @for (p of s.topProductos; track p.producto_id; let i = $index) {
+                  <li class="ai-top-item">
+                    <span class="ai-rank">{{ i + 1 }}</span>
+                    @if (p.imagen) {
+                      <img class="ai-thumb" [src]="p.imagen" [alt]="p.nombre" loading="lazy">
+                    } @else {
+                      <span class="ai-thumb ai-thumb-empty"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>
+                    }
+                    <div class="ai-top-info">
+                      <span class="ai-top-name">{{ p.nombre }}</span>
+                      <div class="ai-bar-track">
+                        <div class="ai-bar-fill accent" [style.width.%]="pct(p.cantidad, maxProducto())"></div>
+                      </div>
+                    </div>
+                    <div class="ai-top-meta">
+                      <strong>{{ p.cantidad | number }} u.</strong>
+                      <span>{{ p.ingresos | currency:s.moneda:'symbol-narrow':'1.0-0' }}</span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        </div>
+
+        <!-- ===== Método de pago + Top vendedores ===== -->
+        <div class="ai-grid-2">
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3>Ingresos por método de pago</h3>
+              <span class="ai-card-sub">{{ totalMetodo() | currency:s.moneda:'symbol-narrow':'1.0-0' }}</span>
+            </div>
+            <ul class="ai-metodos">
+              @for (m of s.porMetodo; track m.metodo) {
+                <li class="ai-metodo">
+                  <div class="ai-metodo-top">
+                    <span class="ai-metodo-name">{{ etiquetaMetodo(m.metodo) }}</span>
+                    <span class="ai-metodo-meta">{{ m.cantidad | number }} pedidos · <strong>{{ m.total | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong></span>
+                  </div>
+                  <div class="ai-bar-track">
+                    <div class="ai-bar-fill accent" [style.width.%]="pct(m.total, totalMetodo())"></div>
+                  </div>
+                </li>
+              }
+            </ul>
+          </article>
+
+          <article class="ai-card">
+            <div class="ai-card-head">
+              <h3>Vendedores que más facturan</h3>
+              <span class="ai-card-sub">Top {{ s.topVendedores.length }}</span>
+            </div>
+            @if (s.topVendedores.length === 0) {
+              <p class="ai-muted">Aún no hay ventas por vendedor.</p>
+            } @else {
+              <ul class="ai-top">
+                @for (v of s.topVendedores; track v.vendedor_id; let i = $index) {
+                  <li class="ai-top-item ai-top-item--vend">
+                    <span class="ai-rank">{{ i + 1 }}</span>
+                    <div class="ai-top-info">
+                      <span class="ai-top-name">{{ v.nombre }}</span>
+                      <div class="ai-bar-track">
+                        <div class="ai-bar-fill accent" [style.width.%]="pct(v.ingresos, maxVendedor())"></div>
+                      </div>
+                    </div>
+                    <div class="ai-top-meta">
+                      <strong>{{ v.ingresos | currency:s.moneda:'symbol-narrow':'1.0-0' }}</strong>
+                      <span>{{ v.cantidad | number }} pedido(s)</span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        </div>
+
+        <!-- ===== Ingresos por mes ===== -->
+        <article class="ai-card">
+          <div class="ai-card-head">
+            <h3>Ingresos por mes</h3>
+            <span class="ai-card-sub">Últimos 6 meses</span>
+          </div>
+          <div class="ai-chart">
+            @for (m of s.porMes; track m.mes) {
+              <div class="ai-chart-col">
+                <span class="ai-chart-value">{{ m.total > 0 ? (m.total | currency:s.moneda:'symbol-narrow':'1.0-0') : '' }}</span>
+                <div class="ai-chart-track">
+                  <div class="ai-chart-bar" [style.height.%]="pct(m.total, maxMes())"></div>
+                </div>
+                <span class="ai-chart-label">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- ===== Comunidad ===== -->
+        <div class="ai-kpis ai-kpis-money ai-kpis-community">
+          <article class="ai-kpi ai-kpi-line">
+            <span class="ai-kpi-label">Compradores activos</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.compradoresActivos | number }}</strong>
+          </article>
+          <article class="ai-kpi ai-kpi-line">
+            <span class="ai-kpi-label">Vendedores activos</span>
+            <strong class="ai-kpi-value-sm">{{ s.resumen.vendedoresActivos | number }}</strong>
+          </article>
+        </div>
+      }
+    }
+  </section>
+</main>
+
+<app-footer></app-footer>

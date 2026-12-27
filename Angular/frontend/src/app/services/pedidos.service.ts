@@ -101,6 +101,50 @@ export interface EstadisticasVendedor {
   porMes: VentaPorMes[];
 }
 
+/** KPIs globales del panel de ingresos de la plataforma (solo admin). */
+export interface ResumenIngresos {
+  ingresosTotales: number;
+  ingresosMes: number;
+  ingresosMesAnterior: number;
+  /** Variación porcentual vs. el mes anterior (null si no había ventas previas). */
+  variacionMesPct: number | null;
+  ventasHoy: number;
+  ticketPromedio: number;
+  pedidosTotales: number;
+  pedidosMes: number;
+  /** Dinero que entró y aún no se desembolsa (escrow). */
+  totalRetenido: number;
+  totalLiberado: number;
+  totalReembolsado: number;
+  compradoresActivos: number;
+  vendedoresActivos: number;
+}
+
+export interface IngresoPorMetodo {
+  metodo: string;
+  cantidad: number;
+  total: number;
+}
+
+export interface VendedorTop {
+  vendedor_id: string;
+  nombre: string;
+  correo: string | null;
+  cantidad: number;
+  ingresos: number;
+}
+
+export interface IngresosAdmin {
+  moneda: string;
+  resumen: ResumenIngresos;
+  porEstado: VentaPorEstado[];
+  porMetodo: IngresoPorMetodo[];
+  tendencia: PuntoTendencia[];
+  porMes: VentaPorMes[];
+  topProductos: ProductoVendido[];
+  topVendedores: VendedorTop[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -178,6 +222,11 @@ export class PedidosService {
   /** Reporte Excel (.xlsx) de pagos (escrow) para administradores. */
   descargarReportePagos(): Observable<Blob> {
     return this.http.get(`${this.auth.backendUrl}/api/admin/reportes`, { responseType: 'blob' });
+  }
+
+  /** Panel de ingresos de la plataforma (solo administradores). */
+  getIngresosAdmin(): Observable<{ data: IngresosAdmin }> {
+    return this.http.get<{ data: IngresosAdmin }>(`${this.auth.backendUrl}/api/admin/ingresos`);
   }
 
 }

@@ -6,6 +6,7 @@
       @if (auth.isLoggedIn()) {
         @if (auth.esAdminVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="nav-link">Panel</a></li>
+          <li><a routerLink="/admin/ingresos" routerLinkActive="active" class="nav-link">Ingresos</a></li>
           <li><a routerLink="/admin/usuarios" routerLinkActive="active" class="nav-link">Usuarios</a></li>
           <li><a routerLink="/admin/pagos" routerLinkActive="active" class="nav-link">Pagos</a></li>
           <li><a routerLink="/envivos" routerLinkActive="active" class="nav-link">En Vivos</a></li>
@@ -97,6 +98,7 @@
       @if (auth.isLoggedIn()) {
         @if (auth.esAdminVista()) {
           <li><a routerLink="/dashboard" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Panel</a></li>
+          <li><a routerLink="/admin/ingresos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Ingresos</a></li>
           <li><a routerLink="/admin/usuarios" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Usuarios</a></li>
           <li><a routerLink="/admin/pagos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">Pagos</a></li>
           <li><a routerLink="/envivos" routerLinkActive="active" class="mobile-link" (click)="closeMenu()">En Vivos</a></li>
