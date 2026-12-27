@@ -9,6 +9,7 @@ import { CategoriasService, Categoria } from '../../services/categorias.service'
 import { PedidosService, InfoPagoTransferencia } from '../../services/pedidos.service';
 import { ResenasService, Resena, ResumenCalificacion } from '../../services/resenas.service';
 import { CuponesService, CuponAplicado } from '../../services/cupones.service';
+import { CarritoService, ItemCarritoSync } from '../../services/carrito.service';
 import { ToastService } from '../../services/toast.service';
 import { VendedorProductosComponent } from '../vendedor-productos/vendedor-productos';
 import { VendedorPedidosComponent } from '../vendedor-pedidos/vendedor-pedidos';
@@ -41,6 +42,7 @@ export class ComprarProductosComponent implements OnInit {
   private categoriasService = inject(CategoriasService);
   private pedidosService = inject(PedidosService);
   private cuponesService = inject(CuponesService);
+  private carritoService = inject(CarritoService);
   private toast = inject(ToastService);
   private resenasService = inject(ResenasService);
   private router = inject(Router);
@@ -139,6 +141,8 @@ export class ComprarProductosComponent implements OnInit {
 
   carrito = signal<ItemCarrito[]>([]);
   cantidades = new Map<string, number>();
+  // Carrito recuperado de una sesión anterior: se ofrece terminarlo.
+  carritoRecuperado = signal(false);
 
   ngOnInit() {
     this.cargarProductos();
@@ -146,7 +150,10 @@ export class ComprarProductosComponent implements OnInit {
     this.cargarVendedores();
     const saved = localStorage.getItem('lm_carrito');
     if (saved) {
-      this.carrito.set(JSON.parse(saved));
+      const items = JSON.parse(saved);
+      this.carrito.set(items);
+      // Si venía de una sesión anterior, se ofrece retomar la compra.
+      if (Array.isArray(items) && items.length > 0) this.carritoRecuperado.set(true);
     }
     const savedEntrega = localStorage.getItem('lm_entrega');
     if (savedEntrega) {
@@ -238,6 +245,7 @@ export class ComprarProductosComponent implements OnInit {
       this.carrito.set([...actual, { producto, cantidad }]);
     }
     this.invalidarCupon();
+    this.carritoRecuperado.set(false);
     this.save();
     this.toast.ok('Producto añadido al carrito');
   }
@@ -389,7 +397,10 @@ export class ComprarProductosComponent implements OnInit {
             : '¡Pedido enviado a la empresa con éxito!');
         this.carrito.set([]);
         this.quitarCupon();
-        this.save();
+        this.carritoRecuperado.set(false);
+        localStorage.setItem('lm_carrito', JSON.stringify([]));
+        // El carrito ya generó pedido: no debe recordarse como abandonado.
+        this.carritoService.limpiar();
         this.enviandoPedido.set(false);
         // Se conserva el modal abierto mostrando las instrucciones de pago.
         this.pasoCheckout.set('pago');
@@ -446,6 +457,31 @@ export class ComprarProductosComponent implements OnInit {
 
   private save() {
     localStorage.setItem('lm_carrito', JSON.stringify(this.carrito()));
+    // Sincroniza con el servidor para recordar el carrito si se abandona.
+    this.carritoService.sincronizar(this.itemsParaSync());
+  }
+
+  /** Carrito en el formato mínimo que guarda el backend para el recordatorio. */
+  private itemsParaSync(): ItemCarritoSync[] {
+    return this.carrito().map(item => ({
+      producto_id: item.producto.id,
+      vendedor_id: item.producto.vendedor_id,
+      nombre: item.producto.nombre,
+      imagen: item.producto.imagen || item.producto.imagenes?.[0] || null,
+      cantidad: item.cantidad,
+      precio_unitario: item.producto.precio
+    }));
+  }
+
+  /** El comprador descarta el aviso de "retoma tu compra". */
+  cerrarRecuperacion() {
+    this.carritoRecuperado.set(false);
+  }
+
+  /** Desplaza la vista hasta el carrito para terminar la compra. */
+  irAlCarrito() {
+    this.carritoRecuperado.set(false);
+    document.querySelector('.cart-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   get total() {

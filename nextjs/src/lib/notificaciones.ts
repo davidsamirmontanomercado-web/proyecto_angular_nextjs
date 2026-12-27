@@ -17,6 +17,7 @@ export type TipoNotificacion =
   | 'estado_pedido'
   | 'pago'
   | 'pago_liberado'
+  | 'carrito'
   | 'sistema';
 
 export interface NuevaNotificacion {

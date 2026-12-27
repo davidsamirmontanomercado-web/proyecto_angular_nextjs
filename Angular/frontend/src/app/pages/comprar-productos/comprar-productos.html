@@ -108,6 +108,20 @@
     </div>
   </header>
 
+  @if (carritoRecuperado() && carrito().length > 0) {
+    <div class="cart-resume-banner">
+      <span class="crb-ic"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+      <div class="crb-txt">
+        <strong>Retoma tu compra</strong>
+        <span>Tienes {{ carrito().length }} producto(s) guardados en tu carrito desde tu última visita.</span>
+      </div>
+      <div class="crb-actions">
+        <button type="button" class="crb-cta" (click)="irAlCarrito()">Terminar compra</button>
+        <button type="button" class="crb-close" (click)="cerrarRecuperacion()" aria-label="Descartar aviso">×</button>
+      </div>
+    </div>
+  }
+
   <!-- Buscador y Filtros Avanzados -->
   <section class="filters-section panel mb-8">
     <div class="search-bar-container">

@@ -345,3 +345,54 @@ export function enviarAvisoPagoManual(
     text: `${aviso.detalle} Pedido #${data.pedidoId}. Total: ${formatearMoneda(data.total)}.${data.referenciaPago ? ` Referencia: ${data.referenciaPago}.` : ''}`,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Comprador: recordatorio de carrito abandonado
+// ---------------------------------------------------------------------------
+export interface CarritoAbandonadoEmailData {
+  nombre: string;
+  items: PedidoEmailItem[];
+  total: number;
+  url?: string;
+}
+
+export function enviarCompradorCarritoAbandonado(
+  data: CarritoAbandonadoEmailData,
+  correo: string
+): Promise<MailSendResult> {
+  const items = (data.items || [])
+    .map(
+      (i) => `<tr>
+        <td style="padding:6px 0;color:#334155;font-size:13px;">${esc(i.cantidad)}x ${esc(i.nombre)}</td>
+        <td style="padding:6px 0;color:#0f172a;font-size:13px;text-align:right;font-weight:600;">${formatearMoneda(i.precioUnitario * i.cantidad)}</td>
+      </tr>`
+    )
+    .join('');
+
+  const cuerpo = `
+  <div style="border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin:16px 0;">
+    <h3 style="margin:0 0 8px;color:#0f172a;font-size:14px;">Tu carrito</h3>
+    <table style="width:100%;border-collapse:collapse;">${items}</table>
+    <table style="width:100%;border-collapse:collapse;margin-top:8px;border-top:1px solid #e2e8f0;">
+      <tr>
+        <td style="padding:10px 0 0;color:#0f172a;font-weight:700;font-size:14px;">Total</td>
+        <td style="padding:10px 0 0;text-align:right;color:#0f172a;font-weight:800;font-size:15px;">${formatearMoneda(data.total)}</td>
+      </tr>
+    </table>
+  </div>`;
+
+  const html = plantilla(
+    '¿Dejamos tu compra en pausa?',
+    `Hola <strong>${esc(data.nombre)}</strong>, guardamos los productos que dejaste en tu carrito. Aún están disponibles: termina tu compra cuando quieras.`,
+    cuerpo,
+    { texto: 'Terminar mi compra', url: data.url }
+  );
+
+  return sendEmail({
+    to: correo,
+    toName: data.nombre,
+    subject: '🛒 Aún tienes productos esperándote en LiveMarket',
+    html,
+    text: `Hola ${data.nombre}, guardamos tu carrito en LiveMarket. Total: ${formatearMoneda(data.total)}. Termina tu compra cuando quieras.`,
+  });
+}

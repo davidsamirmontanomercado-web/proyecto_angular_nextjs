@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/cerrar-transmisiones-huerfanas",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/recordar-carritos-abandonados",
+      "schedule": "0 14 * * *"
     }
   ]
 }
