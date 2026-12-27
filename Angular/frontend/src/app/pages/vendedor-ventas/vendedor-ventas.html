@@ -6,9 +6,9 @@
       <p>Ingresos, productos más vendidos y tendencia de tu negocio en tiempo real.</p>
     </div>
     <div class="vv-head-actions">
-      <button type="button" class="vv-secondary" (click)="exportarCsv()" [disabled]="exportando() || cargando()">
+      <button type="button" class="vv-secondary" (click)="exportarExcel()" [disabled]="exportando() || cargando()">
         <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        {{ exportando() ? 'Generando…' : 'Exportar CSV' }}
+        {{ exportando() ? 'Generando…' : 'Exportar Excel' }}
       </button>
       <button type="button" class="vv-secondary" (click)="cargar()" [disabled]="cargando()">
         <svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>

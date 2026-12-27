@@ -1,14 +1,27 @@
 import { cors, requireUser, mapErrorBD } from '@/lib/api/http';
-import { aCsv, respuestaCsv, marcaTiempo, fechaReporte, type CeldaCsv } from '@/lib/csv';
+import { respuestaXlsx, marcaTiempo, fechaReporte, type CeldaXlsx, type ColumnaXlsx } from '@/lib/xlsx';
 
 const CORS = cors('GET, OPTIONS');
+
+// Anchos pensados para que todo (incluida la fecha) se vea sin recortes.
+const COLUMNAS: ColumnaXlsx[] = [
+  { encabezado: 'Pedido', ancho: 9, tipo: 'centrado' },
+  { encabezado: 'Fecha', ancho: 18, tipo: 'centrado' },
+  { encabezado: 'Estado del pedido', ancho: 17, tipo: 'centrado' },
+  { encabezado: 'Estado del pago', ancho: 18, tipo: 'centrado' },
+  { encabezado: 'Método de pago', ancho: 16, tipo: 'centrado' },
+  { encabezado: 'Moneda', ancho: 9, tipo: 'centrado' },
+  { encabezado: 'Subtotal', ancho: 14, tipo: 'moneda' },
+  { encabezado: 'Descuento', ancho: 13, tipo: 'moneda' },
+  { encabezado: 'Total cobrado', ancho: 15, tipo: 'moneda' }
+];
 
 export function OPTIONS(request: Request) {
   return CORS.empty(request);
 }
 
 /**
- * Reporte de ventas del vendedor autenticado en CSV.
+ * Reporte de ventas del vendedor autenticado en Excel (.xlsx).
  * RLS garantiza que sólo se exportan los pedidos donde el usuario es el vendedor.
  */
 export async function GET(request: Request) {
@@ -29,11 +42,7 @@ export async function GET(request: Request) {
       return CORS.json(request, { error: mapped?.mensaje || 'No se pudo generar el reporte.' }, mapped?.status || 500);
     }
 
-    const filas: CeldaCsv[][] = [[
-      'Pedido', 'Fecha', 'Estado pedido', 'Estado de pago', 'Método de pago', 'Moneda',
-      'Subtotal', 'Descuento', 'Total cobrado'
-    ]];
-
+    const filas: CeldaXlsx[][] = [];
     let bruto = 0;
 
     for (const p of (data ?? []) as Array<Record<string, unknown>>) {
@@ -50,14 +59,18 @@ export async function GET(request: Request) {
         'COP',
         Number(p.subtotal ?? total) || 0,
         Number(p.descuento ?? 0) || 0,
-        total,
+        total
       ]);
     }
 
-    filas.push([]);
-    filas.push(['TOTALES (sin cancelados)', '', '', '', '', 'COP', '', '', bruto]);
-
-    return respuestaCsv(aCsv(filas), `ventas-${marcaTiempo()}.csv`, CORS.headers(request));
+    return respuestaXlsx({
+      nombreHoja: 'Ventas',
+      columnas: COLUMNAS,
+      filas,
+      totales: ['TOTALES (sin cancelados)', '', '', '', '', 'COP', null, null, bruto],
+      nombreArchivo: `ventas-${marcaTiempo()}.xlsx`,
+      encabezadosExtra: CORS.headers(request)
+    });
   } catch (err) {
     console.error('[Vendedor Reportes] Error inesperado:', err);
     return CORS.json(request, { error: 'Error interno del servidor.' }, 500);

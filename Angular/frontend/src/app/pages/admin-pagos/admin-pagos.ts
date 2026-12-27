@@ -106,15 +106,15 @@ export class AdminPagosComponent implements OnInit {
     }
   }
 
-  /** Exporta a CSV el detalle de pagos (escrow) para conciliación. */
-  exportarCsv(): void {
+  /** Exporta a Excel el detalle de pagos (escrow) para conciliación. */
+  exportarExcel(): void {
     this.exportando.set(true);
     this.pedidosService.descargarReportePagos().subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const enlace = document.createElement('a');
         enlace.href = url;
-        enlace.download = `pagos-livermarket-${new Date().toISOString().slice(0, 10)}.csv`;
+        enlace.download = `pagos-livermarket-${new Date().toISOString().slice(0, 10)}.xlsx`;
         document.body.appendChild(enlace);
         enlace.click();
         document.body.removeChild(enlace);

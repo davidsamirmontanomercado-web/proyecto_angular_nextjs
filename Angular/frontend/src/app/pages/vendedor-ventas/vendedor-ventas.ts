@@ -61,12 +61,12 @@ export class VendedorVentasComponent implements OnInit {
     });
   }
 
-  /** Exporta a CSV el detalle de ventas del vendedor (se abre en Excel). */
-  exportarCsv(): void {
+  /** Exporta a Excel el detalle de ventas del vendedor. */
+  exportarExcel(): void {
     this.exportando.set(true);
     this.pedidosService.descargarReporteVentas().subscribe({
       next: (blob) => {
-        this.guardarBlob(blob, `ventas-${this.fechaArchivo()}.csv`);
+        this.guardarBlob(blob, `ventas-${this.fechaArchivo()}.xlsx`);
         this.exportando.set(false);
       },
       error: () => {
