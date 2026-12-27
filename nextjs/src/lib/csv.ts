@@ -1,8 +1,9 @@
 // =============================================================================
 // Utilidades para exportar reportes en CSV
 // -----------------------------------------------------------------------------
-// Se usa punto y coma (;) como separador y BOM UTF-8 para que Excel en español
-// abra el archivo con las columnas y los tildes correctos sin pasos extra.
+// Se usa coma (,) como separador — el estándar RFC 4180 y el separador de listas
+// por defecto en Colombia (es-CO) — más BOM UTF-8, para que Excel/WPS abran el
+// archivo con las columnas y los tildes correctos sin pasos extra.
 // Todas las celdas van entre comillas dobles para soportar ; , saltos y comillas.
 // =============================================================================
 
@@ -14,7 +15,7 @@ function celda(valor: CeldaCsv): string {
 }
 
 /** Convierte filas (incluida la de encabezados) en un CSV listo para descargar. */
-export function aCsv(filas: CeldaCsv[][], separador = ';'): string {
+export function aCsv(filas: CeldaCsv[][], separador = ','): string {
   return '\uFEFF' + filas.map((fila) => fila.map(celda).join(separador)).join('\r\n');
 }
 
